@@ -411,8 +411,8 @@
     }
     if (state.drill.processing) return;
 
-    SPEECH.unlockAudio();
     SPEECH.stopSpeaking();
+    SPEECH.stopAudio();
     recognitionFailed = false;
 
     var canRecord = AI.isLive() && SPEECH.recordingAvailable();
@@ -478,6 +478,8 @@
       showStandaloneMicHint();
     } else if (code === 'not-allowed' || code === 'service-not-allowed') {
       toast('마이크 권한이 필요해요. 브라우저 설정에서 허용해 주세요.', 3400);
+    } else if (code === 'start-timeout') {
+      toast('마이크가 바로 열리지 않았어요. 다시 한 번 눌러 주세요.', 2800);
     } else if (code === 'network') {
       toast('음성 인식 서버에 연결하지 못했어요.', 3000);
     } else if (code === 'audio-capture') {
@@ -901,7 +903,8 @@
     SPEECH.stopAudio();
 
     if (state.rp.listening) {
-      stopChatListening();
+      if (state.rp.recording) finishChatRecording();
+      else stopChatListening();
       return;
     }
 

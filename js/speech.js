@@ -186,11 +186,17 @@
   }
 
   /* iOS Safari 대응 타이밍
-     · START_DELAY: TTS·오디오 재생 직후 마이크를 바로 열면 iOS 오디오 세션이
-       충돌해 감도가 떨어지므로 잠깐 쉬었다 시작합니다.
-     · SILENCE: 말이 잡힌 뒤 이만큼 조용하면 문장이 끝난 것으로 보고 자동 마무리. */
-  var RECOGNITION_START_DELAY_MS = 150;
+     · iOS Safari는 사용자 탭(클릭) 핸들러 안에서 rec.start()를 동기 호출해야
+       마이크 권한/제스처 토큰이 유지되므로 시작 지연을 두지 않습니다.
+     · iOS Safari에서 continuous=true는 두 번째 시도부터 무응답/조기 종료되는
+       WebKit 버그가 있어 iOS에서는 continuous=false로 안정화합니다.
+     · SILENCE: continuous=true 환경에서 말이 잡힌 뒤 이만큼 조용하면 자동 마무리. */
   var RECOGNITION_SILENCE_MS = 2200;
+  var RECOGNITION_START_TIMEOUT_MS = 2500;
+  var RECOGNITION_STOP_TIMEOUT_MS = 1200;
+
+  var isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
   var activeRecognition = null;
 
@@ -203,6 +209,11 @@
     }
     stopRecognition();
 
+    // iOS 오디오 세션 충돌 방지: 재생 중인 TTS·오디오를 먼저 멈추고
+    // 같은 사용자 제스처 틱 안에서 바로 rec.start()를 호출합니다.
+    try { stopSpeaking(); } catch (e) {}
+    try { stopAudio(); } catch (e) {}
+
     var rec;
     try { rec = new Ctor(); } catch (e) {
       if (opts.onError) opts.onError('initialization-failed');
@@ -213,13 +224,15 @@
     rec.interimResults = true;
     rec.maxAlternatives = 1;
 
-    // 긴 문장(10~18단어)에서 숨 한 번 쉬었다고 중간에 끊기지 않도록 연속 인식을 시도.
-    // 지원하지 않거나 예외를 내는 브라우저에서는 단발 인식으로 폴백합니다.
+    // 데스크톱/안드로이드에서는 긴 문장을 위해 continuous=true를 시도하고,
+    // iOS Safari에서는 continuous=true가 간헐 먹통을 일으켜 false를 사용합니다.
     var continuousOk = false;
-    try {
-      rec.continuous = true;
-      continuousOk = rec.continuous === true;
-    } catch (e) { continuousOk = false; }
+    if (!isIOS) {
+      try {
+        rec.continuous = true;
+        continuousOk = rec.continuous === true;
+      } catch (e) { continuousOk = false; }
+    }
     if (!continuousOk) {
       try { rec.continuous = false; } catch (e2) {}
     }
@@ -230,13 +243,15 @@
     var finished = false;
     var started = false;
     var stopRequested = false;
-    var startDelayTimer = null;
+    var startWatchdog = null;
+    var stopWatchdog = null;
     var silenceTimer = null;
 
     var handle = {};
 
-    function clearStartDelay() {
-      if (startDelayTimer) { clearTimeout(startDelayTimer); startDelayTimer = null; }
+    function clearWatchdogs() {
+      if (startWatchdog) { clearTimeout(startWatchdog); startWatchdog = null; }
+      if (stopWatchdog) { clearTimeout(stopWatchdog); stopWatchdog = null; }
     }
 
     function clearSilence() {
@@ -246,7 +261,7 @@
     function finish(reason, silent) {
       if (finished) return;
       finished = true;
-      clearStartDelay();
+      clearWatchdogs();
       clearSilence();
       if (activeRecognition === handle) activeRecognition = null;
       if (silent) return;
@@ -257,9 +272,14 @@
     }
 
     function requestStop(reason) {
-      if (stopRequested) return;
+      if (finished || stopRequested) return;
       stopRequested = true;
       clearSilence();
+      stopWatchdog = setTimeout(function () {
+        stopWatchdog = null;
+        try { rec.abort(); } catch (e) {}
+        finish(reason || 'stop-timeout');
+      }, RECOGNITION_STOP_TIMEOUT_MS);
       try {
         rec.stop();
       } catch (e) {
@@ -278,7 +298,11 @@
       }, RECOGNITION_SILENCE_MS);
     }
 
-    rec.onstart = function () { started = true; };
+    rec.onstart = function () {
+      started = true;
+      if (startWatchdog) { clearTimeout(startWatchdog); startWatchdog = null; }
+      if (opts.onStart) opts.onStart();
+    };
 
     rec.onresult = function (event) {
       // iOS Safari는 resultIndex를 잘못 주는(중복·누락) 경우가 있어
@@ -299,6 +323,7 @@
 
       var heard = (finalText + ' ' + interimText).replace(/\s+/g, ' ').trim();
       if (heard) {
+        if (startWatchdog) { clearTimeout(startWatchdog); startWatchdog = null; }
         lastHeard = heard;
         armSilence();
       }
@@ -308,6 +333,7 @@
 
     rec.onerror = function (event) {
       var code = (event && event.error) || 'error';
+      clearWatchdogs();
       clearSilence();
       // no-speech / aborted 는 흐름상 정상 종료로 처리 (들린 텍스트는 살림)
       if (code === 'no-speech' || code === 'aborted') {
@@ -321,15 +347,10 @@
     rec.onend = function () { finish('end'); };
 
     handle.stop = function () {
-      // 아직 마이크가 열리기 전(지연 구간)이면 시작 자체를 취소
-      if (!started && startDelayTimer) {
-        finish('canceled', true);
-        return;
-      }
       requestStop('manual');
     };
     handle.abort = function () {
-      clearStartDelay();
+      clearWatchdogs();
       clearSilence();
       stopRequested = true;
       try { rec.abort(); } catch (e) {}
@@ -337,19 +358,21 @@
     };
     activeRecognition = handle;
 
-    // iOS 오디오 세션 충돌 방지: TTS·재생을 먼저 멈추고 잠깐 뒤 마이크를 엽니다.
-    try { stopSpeaking(); } catch (e) {}
-    try { stopAudio(); } catch (e) {}
-    startDelayTimer = setTimeout(function () {
-      startDelayTimer = null;
-      if (finished) return;
-      try {
-        rec.start();
-      } catch (err) {
-        if (opts.onError) opts.onError('start-failed');
-        finish('start-failed');
-      }
-    }, RECOGNITION_START_DELAY_MS);
+    startWatchdog = setTimeout(function () {
+      startWatchdog = null;
+      if (finished || started) return;
+      try { rec.abort(); } catch (e) {}
+      if (opts.onError) opts.onError('start-timeout');
+      finish('start-timeout');
+    }, RECOGNITION_START_TIMEOUT_MS);
+
+    try {
+      rec.start();
+    } catch (err) {
+      clearWatchdogs();
+      if (opts.onError) opts.onError('start-failed');
+      finish('start-failed');
+    }
 
     return handle;
   }
