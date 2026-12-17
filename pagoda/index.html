@@ -941,10 +941,14 @@ const Sound = {
   /** MP3 발음 재생. 파일이 없거나 재생이 안 되면 text 로 보조 음성. */
   play(kind, no, text, opts){
     if (!this.on) return;
-    this.unlockAudio();
     const src = this.fileFor(kind, no);
     const a = this.audio();
-    if (!src || !a || this._failed[src]){ this._fallback(text, opts); return; }
+    if (!src || !a || this._failed[src]){
+      /* MP3 가 없을 때만 보조 음성 준비(무음 오디오 언락) 후 읽기 */
+      this.unlockAudio();
+      this._fallback(text, opts);
+      return;
+    }
     const self = this;
     const token = ++this._want;
     a.onerror = function(){
