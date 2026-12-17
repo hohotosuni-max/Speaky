@@ -1,0 +1,1593 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>파고다 스프링 Day5 단어시험</title>
+<style>
+/* ============ tokens ============ */
+:root{
+  --paper:#FBF7EC;
+  --paper-2:#F1E9D8;
+  --card:#FFFFFF;
+  --ink:#14241D;
+  --ink-2:#5D6C63;
+  --line:#E4DAC5;
+  --line-2:#D3C6AA;
+  --green:#0C4A38;
+  --green-2:#17745A;
+  --green-soft:#E7F0EA;
+  --navy:#14224A;
+  --gold:#B8892B;
+  --gold-soft:#F6EDD8;
+  --red:#C4433A;
+  --red-soft:#FBEAE7;
+  --shadow:0 1px 2px rgba(20,36,29,.05), 0 10px 24px rgba(20,36,29,.07);
+  --font-body:'Pretendard', -apple-system, 'Noto Sans KR', 'Noto Sans CJK KR', 'Apple SD Gothic Neo', 'Malgun Gothic', 'WenQuanYi Zen Hei', sans-serif;
+  --font-display:'Jua', 'Pretendard', -apple-system, 'Noto Sans KR', 'Noto Sans CJK KR', 'Apple SD Gothic Neo', 'WenQuanYi Zen Hei', sans-serif;
+  --font-en:'Bodoni Moda', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+  --font-num:'Barlow Condensed', 'Helvetica Neue', Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#101614;
+    --paper-2:#161E1B;
+    --card:#1A2420;
+    --ink:#EDEADE;
+    --ink-2:#9BAAA1;
+    --line:#29352F;
+    --line-2:#3A4842;
+    --green:#2E9C7A;
+    --green-2:#4FC0A0;
+    --green-soft:#1B2C25;
+    --navy:#8FA3D4;
+    --gold:#D9AE5A;
+    --gold-soft:#2B2415;
+    --red:#E4736A;
+    --red-soft:#2C1C1A;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 24px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+html{height:100%}
+body{
+  font-family:var(--font-body);
+  background:var(--paper);
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:radial-gradient(rgba(20,36,29,.055) 1px, transparent 1px);
+  background-size:16px 16px;
+}
+@media (prefers-color-scheme: dark){ body::before{background-image:radial-gradient(rgba(237,234,222,.07) 1px, transparent 1px)} }
+button{font-family:inherit;color:inherit;cursor:pointer}
+input{font-family:inherit;color:inherit}
+
+/* ============ shell ============ */
+.app{
+  position:relative;z-index:1;
+  height:100vh;height:100dvh;
+  display:flex;flex-direction:column;
+  overflow:hidden;
+}
+main{
+  flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  display:flex;flex-direction:column;
+}
+.screen{flex:1 0 auto;display:none}
+.screen:not([hidden]){display:flex;flex-direction:column}
+#screen-wordbook:not([hidden]){display:block}
+.modetabs,.tabrule{flex:none}
+#questionArea{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;min-height:0}
+#questionArea.paper-mode{display:block;justify-content:flex-start}
+
+/* ============ masthead ============ */
+.masthead{padding:18px 18px 12px}
+.brandrow{display:flex;align-items:center;gap:10px}
+.logo{
+  width:60px;height:38px;flex:none;border-radius:50%;
+  background:var(--green);color:#fff;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:1px;
+  box-shadow:0 2px 0 rgba(0,0,0,.12);
+}
+.logo i{font:600 6.5px/1 var(--font-num);letter-spacing:.16em;font-style:normal;opacity:.9}
+.logo b{font:400 14px/1 var(--font-display)}
+.brandtxt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.brandtxt strong{font:700 13.5px/1.2 var(--font-body);letter-spacing:.01em}
+.brandtxt span{font:500 10.5px/1.2 var(--font-num);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.daystamp{
+  margin-left:auto;flex:none;width:52px;height:52px;border-radius:50%;
+  border:2px solid var(--red);color:var(--red);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  transform:rotate(-9deg);opacity:.92;
+}
+.daystamp i{font:600 8px/1 var(--font-num);letter-spacing:.18em;font-style:normal}
+.daystamp b{font:600 22px/1 var(--font-num)}
+h1{
+  font:400 30px/1.15 var(--font-display);
+  margin:14px 0 0;letter-spacing:-.01em;
+  display:flex;align-items:baseline;gap:8px;
+}
+h1 em{
+  font:600 14px/1 var(--font-num);font-style:normal;color:var(--green-2);
+  border:1.5px solid var(--green-2);border-radius:999px;padding:3px 8px 2px;
+  letter-spacing:.02em;
+}
+.sub{margin:7px 0 0;font:500 11px/1.4 var(--font-num);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+
+/* ============ tabs ============ */
+.modetabs{
+  position:sticky;top:0;z-index:20;
+  display:flex;gap:6px;padding:8px 12px 0;
+  background:linear-gradient(var(--paper) 76%, transparent);
+  backdrop-filter:blur(6px);
+}
+.mtab{
+  flex:1 1 0;min-width:0;
+  border:1.5px solid var(--line-2);border-bottom:0;
+  background:var(--card);
+  border-radius:12px 12px 0 0;
+  padding:7px 2px 8px;
+  display:flex;flex-direction:column;align-items:center;gap:1px;
+  transition:transform .12s ease, background .15s ease;
+  color:var(--ink-2);
+}
+.mtab b{font:600 12.5px/1.1 var(--font-num);letter-spacing:.02em;white-space:nowrap}
+.mtab span{font-size:9.5px;line-height:1.1;font-weight:600;opacity:.85;white-space:nowrap}
+.mtab[aria-selected="true"]{
+  background:var(--green);border-color:var(--green);color:#fff;
+  box-shadow:0 -2px 0 var(--green) inset, 0 6px 14px rgba(12,74,56,.22);
+  transform:translateY(-1px);
+}
+.mtab[aria-selected="true"] span{opacity:.8}
+.tabrule{height:2px;background:var(--line);margin:0 12px;border-radius:2px;position:relative;top:-1px}
+
+/* ============ screen bar ============ */
+.screenbar{
+  display:flex;align-items:center;gap:8px;
+  padding:11px 16px 6px;
+}
+.progwrap{flex:1 1 auto;min-width:0}
+.progtext{font:600 12px/1 var(--font-num);letter-spacing:.02em;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.progtext b{font-size:17px;color:var(--ink);letter-spacing:0}
+.progtext i{font-style:normal;color:var(--green-2);font-weight:700}
+.progbar{height:4px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}
+.progbar i{display:block;height:100%;background:var(--green);border-radius:4px;transition:width .25s ease}
+.seg{display:flex;border:1.5px solid var(--line-2);border-radius:999px;overflow:hidden;flex:none}
+.seg button{
+  border:0;background:transparent;padding:5px 9px;font:600 11px/1 var(--font-body);
+  color:var(--ink-2);white-space:nowrap;
+}
+.seg button[aria-pressed="true"]{background:var(--green);color:#fff}
+.sndbtn{
+  flex:none;display:inline-flex;align-items:center;gap:4px;
+  border:1.5px solid var(--line-2);background:var(--card);border-radius:999px;
+  padding:5px 9px;font:600 11px/1 var(--font-body);color:var(--ink-2);
+}
+.sndbtn[aria-pressed="true"]{border-color:var(--green-2);color:var(--green-2);background:var(--green-soft)}
+.sndbtn[aria-pressed="true"] .sndoff{display:none}
+.sndbtn[aria-pressed="false"] .sndon{display:none}
+
+/* ============ part bar ============ */
+.partbar{
+  display:flex;gap:6px;padding:8px 16px 2px;
+}
+.partbar[hidden]{display:none}
+.pbtn{
+  flex:1 1 0;min-width:0;
+  border:1.5px solid var(--line-2);background:var(--card);border-radius:10px;
+  padding:6px 6px 7px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;
+  border-left:4px solid var(--line-2);
+}
+.pbtn b{font:700 11px/1 var(--font-num);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.pbtn span{font:600 10px/1 var(--font-body);color:var(--ink-2);opacity:.8}
+.pbtn i{font:700 11px/1 var(--font-num);font-style:normal;color:var(--ink-2);margin-top:1px}
+.pbtn[aria-pressed="true"]{border-color:var(--green);border-left-color:var(--green);background:var(--green-soft)}
+.pbtn[aria-pressed="true"] b,.pbtn[aria-pressed="true"] i{color:var(--green)}
+.pbtn.done{border-left-color:var(--green-2)}
+.pbtn.done i{color:var(--green-2)}
+
+/* ============ question card ============ */
+.qwrap{padding:8px 16px 20px}
+.qcard{
+  position:relative;background:var(--card);border:1px solid var(--line);
+  border-radius:16px;box-shadow:var(--shadow);
+  padding:22px 18px 18px;overflow:hidden;
+}
+.qcard::before{
+  content:"";position:absolute;top:-9px;left:50%;transform:translateX(-50%) rotate(-2deg);
+  width:74px;height:20px;background:var(--green-soft);border:1px solid var(--line);
+  opacity:.95;
+}
+.qtop{display:flex;align-items:center;gap:8px;margin-bottom:16px}
+.qno{
+  font:600 12px/1 var(--font-num);letter-spacing:.06em;color:#fff;background:var(--green);
+  border-radius:8px;padding:5px 7px 4px;white-space:nowrap;
+}
+.qno u{text-decoration:none;opacity:.62;padding:0 2px}
+.qkind{
+  font:700 10px/1 var(--font-body);letter-spacing:.04em;color:var(--green-2);
+  background:var(--green-soft);border-radius:6px;padding:4px 7px;white-space:nowrap;
+}
+.qpos{margin-left:auto;font:600 10.5px/1 var(--font-num);letter-spacing:.06em;color:var(--ink-2);text-transform:uppercase;white-space:nowrap}
+.qprompt{
+  margin:2px 0 0;font:400 26px/1.4 var(--font-en);color:var(--ink);
+  letter-spacing:.005em;text-align:left;word-break:break-word;
+}
+.qprompt.ko{font:800 27px/1.35 var(--font-body);letter-spacing:-.01em}
+.promptrow{display:flex;align-items:flex-start;gap:8px}
+.promptrow .qprompt{flex:1 1 auto;min-width:0}
+
+.spk{
+  flex:none;border:1.5px solid var(--line-2);background:var(--card);border-radius:50%;
+  width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;
+  font-size:14px;line-height:1;color:var(--green-2);transition:transform .1s ease, background .15s ease;
+}
+.spk:active{transform:scale(.9);background:var(--green-soft)}
+.spk.sm{width:26px;height:26px;font-size:12px;border-width:1.2px}
+
+.answerzone{margin-top:18px}
+.anslabel{font:700 10px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);margin-bottom:8px;display:block}
+.ans{
+  width:100%;text-align:center;
+  font:600 27px/1.2 var(--font-en);
+  background:transparent;border:0;border-bottom:2.5px solid var(--green);
+  border-radius:0;padding:6px 4px 8px;color:var(--green);
+  outline:none;
+}
+.ans::placeholder{color:var(--line-2);font-weight:400;letter-spacing:.02em;font-size:.62em;font-family:var(--font-body)}
+.ans:focus{border-bottom-color:var(--green-2);box-shadow:0 3px 0 -1px var(--green-soft)}
+.ans.ko{font-family:var(--font-body);font-weight:800;font-size:24px;letter-spacing:-.01em}
+.sent{
+  font:400 21px/2.15 var(--font-en);margin:6px 0 0;color:var(--ink);text-align:left;
+}
+.sentrow{display:flex;align-items:flex-start;gap:8px}
+.sentrow .sent{flex:1 1 auto;min-width:0}
+.sentrow .spk{margin-top:14px}
+.sent .gap{
+  display:inline-block;vertical-align:baseline;
+  font:600 21px/1.3 var(--font-en);text-align:center;color:var(--green);
+  background:transparent;border:0;border-bottom:2.5px solid var(--green);
+  width:7em;max-width:68%;padding:0 2px 2px;outline:none;border-radius:0;
+}
+.sent .gap::placeholder{color:var(--line-2);letter-spacing:.12em;font-weight:400}
+.formnote{
+  margin:14px 0 0;font-size:12.5px;line-height:1.55;color:var(--ink-2);
+  background:var(--paper-2);border-left:3px solid var(--gold);border-radius:0 8px 8px 0;
+  padding:8px 10px;
+}
+.formnote b{font-family:var(--font-en);font-size:14px;color:var(--gold)}
+.formnote[hidden]{display:none}
+.hintline{margin:16px 0 0;text-align:center;font-size:11.5px;line-height:1.4;color:var(--ink-2);opacity:.85}
+.hintline b{color:var(--green-2);font-weight:700}
+
+.mark{
+  margin-top:16px;display:flex;align-items:center;gap:9px;
+  border-radius:12px;padding:11px 12px;font-size:13.5px;font-weight:700;
+}
+.mark.ok{background:var(--green-soft);color:var(--green)}
+.mark.no{background:var(--red-soft);color:var(--red)}
+.mark .bigmark{font:700 20px/1 var(--font-num)}
+.mark .corr{font-family:var(--font-en);font-size:16px;font-weight:600;letter-spacing:.01em}
+.mark .spk{margin-left:auto;color:currentColor;border-color:currentColor;opacity:.75}
+
+/* ============ paper view ============ */
+.paper{list-style:none;margin:0;padding:4px 16px 24px;display:flex;flex-direction:column;gap:10px}
+.parthead{
+  display:flex;align-items:center;gap:8px;margin:8px 0 -2px;
+  font:700 10px/1 var(--font-num);letter-spacing:.16em;text-transform:uppercase;color:var(--green);
+}
+.parthead::after{content:"";flex:1 1 auto;height:1px;background:var(--line-2)}
+.parthead span.n{font:600 10px/1 var(--font-body);letter-spacing:0;text-transform:none;color:var(--ink-2)}
+.prow{
+  background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:12px 13px;display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;
+  box-shadow:0 1px 2px rgba(20,36,29,.04);
+}
+.prow.active{border-color:var(--green-2);box-shadow:0 0 0 2px var(--green-soft)}
+.prow.ok{border-color:var(--green-2)}
+.prow.no{border-color:var(--red)}
+.pno{font:600 12px/1 var(--font-num);color:var(--ink-2);padding-top:9px;letter-spacing:.04em;white-space:nowrap}
+.pbody{min-width:0}
+.pprompt{margin:0 0 4px;font:400 15px/1.5 var(--font-en);color:var(--ink-2);word-break:break-word}
+.pprompt.ko{font-family:var(--font-body);font-weight:700;font-size:15px}
+.pans{
+  width:100%;background:transparent;border:0;border-bottom:2px dashed var(--line-2);
+  font:600 19px/1.3 var(--font-en);color:var(--green);padding:3px 2px 5px;outline:none;border-radius:0;
+}
+.pans:focus{border-bottom-color:var(--green);border-bottom-style:solid}
+.pans::placeholder{font-size:.76em;font-weight:400;color:var(--line-2);letter-spacing:0}
+.pans.ko{font-family:var(--font-body);font-weight:700;font-size:17px}
+.pfoot{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px}
+.pfoot .ok-t{color:var(--green);font-weight:700}
+.pfoot .no-t{color:var(--red);font-weight:700}
+.pfoot .corr{font-family:var(--font-en);font-size:14px;color:var(--green)}
+.pfoot .spk{margin-left:auto}
+
+/* ============ dock ============ */
+.dock{
+  flex:none;position:relative;z-index:30;
+  background:var(--paper-2);
+  border-top:1.5px solid var(--line-2);
+  padding:8px 12px calc(8px + env(safe-area-inset-bottom));
+  box-shadow:0 -6px 18px rgba(20,36,29,.06);
+}
+.dock[hidden]{display:none}
+.actions{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.btn{
+  border:1.5px solid var(--line-2);background:var(--card);border-radius:11px;
+  font:700 13px/1 var(--font-body);padding:11px 13px;color:var(--ink);
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  transition:transform .08s ease;
+}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.38}
+.btn.grow{flex:1 1 auto}
+.btn.go{background:var(--green);border-color:var(--green);color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.14)}
+.btn.go:active{box-shadow:0 1px 0 rgba(0,0,0,.14)}
+.btn.ghost{background:transparent}
+
+.tray{display:flex;flex-direction:column;min-height:0}
+.tray[hidden]{display:none}
+.trayhead{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.traylbl{font:700 9.5px/1 var(--font-num);letter-spacing:.18em;text-transform:uppercase;color:var(--green)}
+.traycount{font:600 10.5px/1 var(--font-body);color:var(--ink-2)}
+.traycount b{color:var(--green);font-weight:800}
+.traytoggle{
+  margin-left:auto;border:0;background:transparent;color:var(--green-2);
+  font:700 11px/1 var(--font-body);padding:4px 2px;
+}
+.chips{
+  display:grid;grid-template-columns:repeat(auto-fill, minmax(104px, 1fr));gap:6px;
+  max-height:min(32dvh, 250px);overflow-y:auto;overscroll-behavior:contain;
+  padding:2px 0 2px;margin:0;list-style:none;
+}
+.chips.collapsed{display:none}
+.chip{
+  border:1.5px solid var(--line-2);background:var(--card);border-radius:10px;
+  font:600 13.5px/1 var(--font-en);padding:6px 6px 6px 4px;color:var(--ink);
+  display:flex;align-items:center;gap:6px;min-width:0;
+  transition:transform .08s ease, background .12s ease, opacity .12s ease;
+}
+.chip:active{transform:scale(.95)}
+.chip .cword{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1 1 auto;text-align:left}
+.cnum{
+  flex:none;width:20px;height:20px;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  font:700 11.5px/1 var(--font-num);letter-spacing:0;
+  color:var(--green);border:1.5px solid var(--green-2);background:var(--green-soft);
+}
+.chip.used{opacity:.42;border-style:dashed}
+.chip.used .cword{text-decoration:line-through;text-decoration-thickness:1.5px}
+.chip.picked{background:var(--green);border-color:var(--green);color:#fff;opacity:1}
+.chip.picked .cword{text-decoration:none}
+.chip.picked .cnum{background:#fff;border-color:#fff;color:var(--green)}
+
+/* ============ ask bar ============ */
+.askbar{
+  background:var(--card);border:1.5px solid var(--gold);border-radius:12px;
+  padding:10px 12px;margin-bottom:8px;
+}
+.askbar[hidden]{display:none}
+.askbar p{margin:0 0 8px;font-size:13px;font-weight:700}
+.askbar p b{color:var(--gold)}
+.askbar .row{display:flex;gap:8px}
+.askbar .row .btn{flex:1 1 0;padding:9px 8px;font-size:12.5px}
+
+/* ============ wordbook ============ */
+.wbhead{padding:12px 16px 0}
+.wbfilters{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px}
+.fbtn{
+  border:1.5px solid var(--line-2);background:var(--card);border-radius:999px;
+  font:700 12px/1 var(--font-body);padding:7px 11px;color:var(--ink-2);
+}
+.fbtn[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}
+.wbnote{font-size:11.5px;color:var(--ink-2);margin:10px 0 0;line-height:1.5}
+.wblist{list-style:none;margin:0;padding:6px 16px 22px;display:flex;flex-direction:column;gap:10px}
+.wbempty{padding:22px 16px;text-align:center;color:var(--ink-2);font-size:13px}
+.wbmode{margin:10px 16px 0;display:flex;gap:8px;flex-wrap:wrap}
+.wrow{
+  background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:12px 13px;box-shadow:0 1px 2px rgba(20,36,29,.04);
+}
+.wtop{display:flex;align-items:center;gap:7px}
+.wno{font:600 12px/1 var(--font-num);color:var(--ink-2);letter-spacing:.04em;min-width:20px}
+.wword{
+  border:0;background:transparent;padding:2px 0;display:inline-flex;align-items:center;gap:6px;
+  font:600 21px/1.1 var(--font-en);color:var(--ink);letter-spacing:.01em;text-align:left;min-width:0;
+}
+.wword:active{color:var(--green-2)}
+.wword .mini{font-size:11px;color:var(--green-2);opacity:.7}
+.wpos{font:600 9.5px/1 var(--font-num);letter-spacing:.03em;color:var(--ink-2);text-transform:uppercase;margin-left:auto;white-space:nowrap}
+.wstar{
+  border:0;background:transparent;font-size:17px;line-height:1;padding:2px 4px;color:var(--line-2);
+}
+.wstar[aria-pressed="true"]{color:var(--gold)}
+.wmean{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin-top:6px}
+.wmean .ko{font-size:14.5px;font-weight:800;color:var(--green)}
+.wmean .sep{color:var(--line-2);font-size:11px}
+.wmean .en{font:400 13.5px/1.4 var(--font-en);color:var(--ink-2)}
+.wsent{
+  margin:8px 0 0;display:flex;align-items:flex-start;gap:8px;
+  font:400 14px/1.55 var(--font-en);color:var(--ink-2);
+}
+.wsenttext{flex:1 1 auto;min-width:0}
+.wsent em{font-style:normal;font-weight:700;color:var(--green);border-bottom:1.5px solid var(--green-soft)}
+.wsent .spk{margin-left:auto}
+
+/* ============ sheet / overlay ============ */
+.overlay{
+  position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;
+  background:rgba(12,26,20,.42);backdrop-filter:blur(2px);
+  animation:fade .18s ease;
+}
+.overlay[hidden]{display:none}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet{
+  width:100%;max-height:88dvh;overflow-y:auto;background:var(--paper);
+  border-radius:20px 20px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));
+  box-shadow:0 -10px 40px rgba(0,0,0,.25);animation:up .24s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes up{from{transform:translateY(28px);opacity:.6}to{transform:none;opacity:1}}
+.sheethead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.sheetlbl{font:700 9.5px/1 var(--font-num);letter-spacing:.22em;text-transform:uppercase;color:var(--ink-2)}
+.xbtn{margin-left:auto;border:0;background:transparent;font-size:17px;line-height:1;padding:6px;color:var(--ink-2)}
+.scorebox{display:flex;align-items:center;gap:14px;margin:6px 0 14px}
+.stamp{
+  flex:none;width:112px;height:112px;border-radius:50%;border:3px solid var(--red);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  color:var(--red);transform:rotate(-8deg);
+  box-shadow:0 0 0 4px var(--paper), 0 0 0 5.5px var(--red);
+  animation:stamp .45s cubic-bezier(.2,1.6,.4,1) both;
+}
+@keyframes stamp{from{transform:rotate(-8deg) scale(1.5);opacity:0}to{transform:rotate(-8deg) scale(1);opacity:1}}
+.stamp b{font:600 31px/1 var(--font-num);letter-spacing:.01em;white-space:nowrap}
+.stamp b i{font-style:normal;font-size:16px;opacity:.6;padding:0 1px}
+.stamp span{font:700 8.5px/1 var(--font-num);letter-spacing:.22em;margin-top:3px}
+.scoremsg b{display:block;font:400 20px/1.3 var(--font-display);color:var(--ink)}
+.scoremsg span{display:block;margin-top:3px;font-size:12.5px;color:var(--ink-2);line-height:1.45}
+.wronglist{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:8px}
+.wrongrow{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;
+  display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;
+}
+.wrongrow .n{font:600 11px/1 var(--font-num);color:var(--red);white-space:nowrap}
+.wrongrow .q{min-width:0}
+.wrongrow .q .p{font:400 14px/1.4 var(--font-en);color:var(--ink);word-break:break-word}
+.wrongrow .q .p.ko{font-family:var(--font-body);font-weight:700;font-size:13.5px}
+.wrongrow .q .a{margin-top:3px;font-size:12px;color:var(--ink-2);display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.wrongrow .q .a .mine{text-decoration:line-through;color:var(--red);font-family:var(--font-en);font-size:13px}
+.wrongrow .q .a .right{color:var(--green);font-weight:800;font-family:var(--font-en);font-size:15px}
+.wrongrow .q .a .right.ko{font-family:var(--font-body);font-size:13px}
+.credit{
+  border:1.5px solid var(--gold);color:var(--gold);background:transparent;border-radius:999px;
+  font:700 10.5px/1 var(--font-body);padding:5px 8px;grid-column:2 / 4;justify-self:start;margin-top:2px;
+}
+.allcorrect{
+  background:var(--green-soft);border-radius:14px;padding:16px;text-align:center;
+  font:400 18px/1.4 var(--font-display);color:var(--green);margin-bottom:14px;
+}
+.sheetbtns{display:flex;flex-wrap:wrap;gap:8px}
+.sheetbtns .btn{flex:1 1 148px}
+.sheetbtns .btn.wide{flex:1 1 100%}
+
+/* toast */
+.toast{
+  position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));
+  transform:translate(-50%, 8px);z-index:80;
+  background:var(--ink);color:var(--paper);
+  font:700 12px/1 var(--font-body);padding:9px 14px;border-radius:999px;
+  opacity:0;pointer-events:none;transition:opacity .18s ease, transform .18s ease;
+  max-width:80vw;text-align:center;
+}
+.toast.show{opacity:.95;transform:translate(-50%,0)}
+
+.qwrap.flash{animation:flash .26s ease}
+@keyframes flash{from{opacity:.35;transform:translateY(3px)}to{opacity:1;transform:none}}
+
+/* ============ wide ============ */
+@media (min-width:940px){
+  .app{
+    max-width:1120px;margin:0 auto;
+    display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:1fr;
+    border-left:1px solid var(--line);border-right:1px solid var(--line);
+    box-shadow:0 0 60px rgba(20,36,29,.07);
+  }
+  main{grid-column:1;grid-row:1}
+  .dock{
+    grid-column:2;grid-row:1;height:100%;overflow-y:auto;
+    border-top:0;border-left:1.5px solid var(--line-2);
+    padding:16px 16px calc(16px + env(safe-area-inset-bottom));
+    display:flex;flex-direction:column;justify-content:flex-end;
+    box-shadow:none;
+  }
+  .tray{max-height:calc(100dvh - 120px)}
+  .chips{max-height:calc(100dvh - 190px);grid-template-columns:repeat(2, minmax(0,1fr))}
+  .qprompt{font-size:30px}
+  .masthead{padding:26px 30px 14px}
+  h1{font-size:36px}
+  .modetabs{padding-left:24px;padding-right:24px}
+  .tabrule{margin-left:24px;margin-right:24px}
+  .qwrap,.paper,.wblist{padding-left:30px;padding-right:30px}
+  .screenbar,.partbar{padding-left:30px;padding-right:30px}
+  .overlay{align-items:center;justify-content:center}
+  .sheet{max-width:560px;border-radius:20px;padding-bottom:20px}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <main id="main">
+    <header class="masthead">
+      <div class="brandrow">
+        <div class="logo"><i>PAGODA</i><b>스프링</b></div>
+        <div class="brandtxt">
+          <strong>PagodaSpring English</strong>
+          <span>Level 5A · Module1</span>
+        </div>
+        <div class="daystamp"><i>DAY</i><b>5</b></div>
+      </div>
+      <h1>영단어 시험 <em>25 WORDS</em></h1>
+      <p class="sub">Part 1·2·3 · Word Box 8 · 8 · 9</p>
+    </header>
+
+    <nav class="modetabs" role="tablist" aria-label="시험 모드">
+      <button class="mtab" role="tab" data-tab="meaning" aria-selected="true"><b>Meaning</b><span>영영 뜻</span></button>
+      <button class="mtab" role="tab" data-tab="simple" aria-selected="false"><b>Simple</b><span>한↔영</span></button>
+      <button class="mtab" role="tab" data-tab="example" aria-selected="false"><b>Example</b><span>예문</span></button>
+      <button class="mtab" role="tab" data-tab="wordbook" aria-selected="false"><b>단어장</b><span>25개</span></button>
+    </nav>
+    <div class="tabrule"></div>
+
+    <!-- ===== exam ===== -->
+    <section class="screen" id="screen-exam">
+      <div class="screenbar">
+        <div class="progwrap">
+          <div class="progtext" id="progtext"><b>1</b> / 25</div>
+          <div class="progbar"><i id="progfill" style="width:4%"></i></div>
+        </div>
+        <div class="seg" role="group" aria-label="보기 방식">
+          <button data-view="one" aria-pressed="true">1문제</button>
+          <button data-view="paper" aria-pressed="false">시험지</button>
+        </div>
+        <button class="sndbtn" data-act="sound" aria-pressed="true" aria-label="소리 켜기 끄기">
+          <span class="sondon">🔊</span><span class="sndoff">🔇</span><span class="sndlabel">소리</span>
+        </button>
+      </div>
+
+      <div class="partbar" id="partbar"></div>
+      <div id="questionArea"></div>
+    </section>
+
+    <!-- ===== wordbook ===== -->
+    <section class="screen" id="screen-wordbook" hidden>
+      <div class="wbhead">
+        <div class="screenbar" style="padding:0">
+          <div class="progwrap">
+            <div class="progtext"><b>25</b> 단어 <i>·</i> ★ <span id="wbstarcount">0</span> <i>·</i> 틀린 <span id="wbwrongcount">0</span></div>
+            <div class="progbar" style="visibility:hidden"><i></i></div>
+          </div>
+          <button class="sndbtn" data-act="sound" aria-pressed="true" aria-label="소리 켜기 끄기">
+            <span class="sondon">🔊</span><span class="sndoff">🔇</span><span class="sndlabel">소리</span>
+          </button>
+        </div>
+        <div class="wbfilters">
+          <button class="fbtn" data-filter="all" aria-pressed="true">전체 25</button>
+          <button class="fbtn" data-filter="star" aria-pressed="false">★ 즐겨찾기 <span id="fstarcount">0</span></button>
+          <button class="fbtn" data-filter="wrong" aria-pressed="false">틀린 단어 <span id="fwrongcount">0</span></button>
+        </div>
+        <p class="wbnote">단어나 🔊를 누르면 발음이 나와요. ★를 눌러 헷갈리는 단어만 모아 둘 수 있어요.</p>
+      </div>
+      <div class="wbmode" id="wbmode"></div>
+      <ul class="wblist" id="wblist"></ul>
+    </section>
+  </main>
+
+  <!-- ===== dock ===== -->
+  <div class="dock" id="dock">
+    <div class="askbar" id="askbar" hidden>
+      <p id="asktext"></p>
+      <div class="row">
+        <button class="btn ghost" data-act="keep">더 풀기</button>
+        <button class="btn go" data-act="gradeanyway">채점하기</button>
+      </div>
+    </div>
+    <div class="actions" id="actions"></div>
+    <div class="tray" id="tray">
+      <div class="trayhead">
+        <span class="traylbl" id="traylbl">Word Box</span>
+        <span class="traycount" id="traycount"></span>
+        <button class="traytoggle" data-act="traytoggle" id="traytoggle">접기</button>
+      </div>
+      <ul class="chips" id="chips"></ul>
+    </div>
+  </div>
+
+  <!-- ===== overlay ===== -->
+  <div class="overlay" id="overlay" hidden>
+    <div class="sheet" id="sheet"></div>
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+"use strict";
+/* ==========================================================
+   데이터 — PagodaSpring English Day5 (Level 5A · Module1) 25단어
+   ========================================================== */
+const WORDS = [
+  {no:1,  w:'effort',       pos:'noun',      posKo:'명사',   ko:'노력',        en:'hard work',                s:'Your {} will help you improve every day.'},
+  {no:2,  w:'responsible',  pos:'adjective', posKo:'형용사', ko:'책임감 있는',  en:'able to be trusted',       s:'He is {} for feeding the class pet.'},
+  {no:3,  w:'easily',       pos:'adverb',    posKo:'부사',   ko:'쉽게',        en:'without difficulty',       s:'The team {} won the final basketball game.'},
+  {no:4,  w:'imagine',      pos:'verb',      posKo:'동사',   ko:'상상하다',     en:'to form a picture in mind',s:'Can you {} living on another planet someday?'},
+  {no:5,  w:'memory',       pos:'noun',      posKo:'명사',   ko:'기억',        en:'something remembered',     s:'That trip remains a happy {} for everyone.'},
+  {no:6,  w:'talented',     pos:'adjective', posKo:'형용사', ko:'재능 있는',    en:'having natural ability',   s:'She is {} at drawing beautiful pictures.'},
+  {no:7,  w:'patiently',    pos:'adverb',    posKo:'부사',   ko:'참을성 있게',  en:'with patience',            s:'The boy {} waited for his turn.'},
+  {no:8,  w:'prepare',      pos:'verb',      posKo:'동사',   ko:'준비하다',     en:'to get ready',             s:'We {} carefully for the school festival.',      form:'prepared', why:'과거형'},
+  {no:9,  w:'adventure',    pos:'noun',      posKo:'명사',   ko:'모험',        en:'an exciting experience',   s:'Their {} began early on a sunny morning.'},
+  {no:10, w:'active',       pos:'adjective', posKo:'형용사', ko:'활동적인',     en:'full of energy',           s:'My younger brother stays {} throughout the day.'},
+  {no:11, w:'happily',      pos:'adverb',    posKo:'부사',   ko:'행복하게',     en:'with happiness',           s:'The children {} played games after lunch.'},
+  {no:12, w:'develop',      pos:'verb',      posKo:'동사',   ko:'발달시키다',   en:'develop or improve',       s:'Reading helps children {} strong thinking skills.'},
+  {no:13, w:'resource',     pos:'noun',      posKo:'명사',   ko:'자원',        en:'something useful',         s:'Water is an important {} for all people.'},
+  {no:14, w:'curious',      pos:'adjective', posKo:'형용사', ko:'호기심 많은',  en:'wanting to learn more',    s:'{} students often ask interesting questions.',  form:'Curious',  why:'문장 첫 단어'},
+  {no:15, w:'suddenly',     pos:'adverb',    posKo:'부사',   ko:'갑자기',       en:'quickly and unexpectedly', s:'{}, dark clouds covered the bright sky.',        form:'Suddenly', why:'문장 첫 단어'},
+  {no:16, w:'solve',        pos:'verb',      posKo:'동사',   ko:'해결하다',     en:'to find an answer',        s:'We {} the puzzle together during recess.',       form:'solved',   why:'과거형'},
+  {no:17, w:'habit',        pos:'noun',      posKo:'명사',   ko:'습관',        en:'something done regularly', s:'Brushing teeth is an important daily {}.'},
+  {no:18, w:'confident',    pos:'adjective', posKo:'형용사', ko:'자신감 있는',  en:'sure of oneself',          s:'He felt {} before the speech competition.'},
+  {no:19, w:'successfully', pos:'adverb',    posKo:'부사',   ko:'성공적으로',   en:'in a successful way',      s:'She {} completed the science experiment.'},
+  {no:20, w:'compare',      pos:'verb',      posKo:'동사',   ko:'비교하다',     en:'to examine differences',   s:'Students {} two stories in English class.',      form:'compared', why:'과거형'},
+  {no:21, w:'achievement',  pos:'noun',      posKo:'명사',   ko:'성취',        en:'something accomplished',   s:'Winning the contest was a great {}.'},
+  {no:22, w:'polite',       pos:'adjective', posKo:'형용사', ko:'예의 바른',    en:'showing good manners',     s:'{} students greet teachers every morning.',      form:'Polite',   why:'문장 첫 단어'},
+  {no:23, w:'naturally',    pos:'adverb',    posKo:'부사',   ko:'자연스럽게',   en:'in a natural way',         s:'Some children {} learn languages very quickly.'},
+  {no:24, w:'predict',      pos:'verb',      posKo:'동사',   ko:'예측하다',     en:'to say what may happen',   s:'Experts {} rain later this afternoon.'},
+  {no:25, w:'community',    pos:'noun',      posKo:'명사',   ko:'지역사회',     en:'a group of people',        s:'Everyone helped improve the local {} together.'}
+];
+const BY_NO = {};
+WORDS.forEach(w => BY_NO[w.no] = w);
+const MODES = ['meaning','simple','example'];
+
+/* ==========================================================
+   저장소
+   ========================================================== */
+const store = {
+  get(k){ try { return window.localStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v){ try { window.localStorage.setItem(k,v); } catch(e){} },
+  del(k){ try { window.localStorage.removeItem(k); } catch(e){} }
+};
+const K_STAR  = no => 'pagoda_d5_star_' + no;
+const K_WRONG = m  => 'pagoda_d5_wrong_' + m;
+const K_BEST  = m  => 'pagoda_d5_best_' + m;
+const K_SOUND = 'pagoda_d5_sound';
+
+function readJSON(key, fallback){
+  try { const v = store.get(key); return v ? JSON.parse(v) : fallback; } catch(e){ return fallback; }
+}
+
+/* ==========================================================
+   음성 (Web Speech API) — 반드시 클릭 핸들러 안에서 동기 호출
+   ========================================================== */
+const Sound = {
+  on: true,
+  voice: null,
+  supported(){
+    return typeof window !== 'undefined'
+      && !!window.speechSynthesis
+      && typeof window.SpeechSynthesisUtterance === 'function';
+  },
+  pickVoice(){
+    try {
+      if (!this.supported() || typeof window.speechSynthesis.getVoices !== 'function') return null;
+      const vs = window.speechSynthesis.getVoices() || [];
+      if (!vs.length) return null;
+      return vs.find(v => /^en[-_]US/i.test(v.lang || '')) || vs.find(v => /^en/i.test(v.lang || '')) || null;
+    } catch(e){ return null; }
+  },
+  say(text, opts){
+    if (!this.on || !text) return;
+    if (!this.supported()) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new window.SpeechSynthesisUtterance(String(text));
+      u.lang = 'en-US';
+      u.rate = (opts && opts.rate) || 0.9;
+      u.pitch = 1;
+      u.volume = 1;
+      if (!this.voice) this.voice = this.pickVoice();
+      if (this.voice) { try { u.voice = this.voice; } catch(e){} }
+      window.speechSynthesis.speak(u);
+    } catch(e){ /* 미지원/실패는 조용히 무시 */ }
+  },
+  sayParts(parts, opts){
+    if (!this.on) return;
+    if (!this.supported()) return;
+    try {
+      const list = (parts || []).filter(p => p !== undefined && p !== null);
+      if (!list.length) return;
+      window.speechSynthesis.cancel();
+      if (!this.voice) this.voice = this.pickVoice();
+      list.forEach(part => {
+        if (!String(part).trim()) return;
+        const u = new window.SpeechSynthesisUtterance(String(part));
+        u.lang = 'en-US';
+        u.rate = (opts && opts.rate) || 0.9;
+        u.pitch = 1;
+        if (this.voice) { try { u.voice = this.voice; } catch(e){} }
+        window.speechSynthesis.speak(u);
+      });
+    } catch(e){}
+  }
+};
+
+/* ==========================================================
+   유틸
+   ========================================================== */
+const $  = (sel, root) => (root || document).querySelector(sel);
+const $$ = (sel, root) => Array.prototype.slice.call((root || document).querySelectorAll(sel));
+function shuffle(arr){
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+const normEn = s => String(s || '').trim().toLowerCase().replace(/\s+/g,'').replace(/[.,!?;:'"’]+$/,'');
+const normKo = s => String(s || '').trim().replace(/\s+/g,'').replace(/[.,!?;:'"’·~]+$/,'');
+const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const formOf = w => w.form || w.w;
+const sentenceParts = w => String(w.s).split('{}');
+const fullSentence = w => String(w.s).replace('{}', formOf(w));
+function sentenceHTML(w){
+  const parts = sentenceParts(w);
+  return esc(parts[0]) + '<em>' + esc(formOf(w)) + '</em>' + (parts[1] ? esc(parts[1]) : '');
+}
+
+/* ==========================================================
+   상태
+   ========================================================== */
+const S = {
+  tab: 'meaning',
+  filter: 'all',
+  trayCollapsed: false,
+  sessions: {},
+  overlayOpen: false,
+  askOpen: false
+};
+
+/* ---------- Part 나누기 (8 · 8 · 9) ---------- */
+function groupWords(words){
+  const sorted = words.slice().sort((a,b) => a.no - b.no);
+  if (sorted.length === WORDS.length){
+    return [sorted.slice(0,8), sorted.slice(8,16), sorted.slice(16,25)];
+  }
+  const groups = [];
+  for (let i = 0; i < sorted.length; i += 8) groups.push(sorted.slice(i, i + 8));
+  return groups.length ? groups : [[]];
+}
+
+function buildQuestions(mode, words){
+  const list = shuffle(words.slice());
+  if (mode === 'meaning'){
+    return list.map(w => ({
+      id: 'm' + w.no, kind: 'meaning', no: w.no, word: w.w,
+      label: 'Meaning (English)', prompt: w.en, posKo: w.posKo, answer: w.w
+    }));
+  }
+  if (mode === 'simple'){
+    const half = Math.ceil(list.length / 2);
+    const dirs = shuffle(list.map((_, i) => i < half ? 'a' : 'b'));
+    return list.map((w, i) => dirs[i] === 'a'
+      ? { id:'sa' + w.no, kind:'ko2en', no:w.no, word:w.w, label:'한글 뜻 → 영어',
+          prompt:w.ko, promptKo:true, posKo:w.posKo, answer:w.w }
+      : { id:'sb' + w.no, kind:'en2ko', no:w.no, word:w.w, label:'영어 → 한글 뜻',
+          prompt:w.w, promptEn:true, posKo:w.posKo, answer:w.ko });
+  }
+  return list.map(w => ({
+    id: 'e' + w.no, kind: 'example', no: w.no, word: w.w,
+    label: 'Example Sentence', sentence: w.s, parts: sentenceParts(w),
+    form: formOf(w), why: w.why || '', posKo: w.posKo, answer: w.w
+  }));
+}
+
+/** 세션의 parts 구성. Meaning/Example은 8·8·9 세 구역 + 구역별 Word Box */
+function buildParts(mode, words){
+  const groups = groupWords(words);
+  const parts = groups.map((g, i) => {
+    const qs = g.length ? buildQuestions(mode, g) : [];
+    qs.forEach((q, j) => { q.part = i; q.pnum = j + 1; });
+    const chips = shuffle(g).map((w, k) => ({ n: k + 1, word: w.w }));
+    const from = g.length ? g[0].no : 0;
+    const to = g.length ? g[g.length - 1].no : 0;
+    return { idx: i, from: from, to: to, words: g, chips: chips, questions: qs };
+  });
+  return parts;
+}
+
+function newSession(mode, words){
+  const w = (words && words.length) ? words : WORDS;
+  const parts = buildParts(mode, w);
+  const qs = parts.reduce((acc, p) => acc.concat(p.questions), []);
+  return {
+    mode: mode,
+    words: w.slice(),
+    parts: parts,
+    questions: qs,
+    answers: {},
+    cursor: 0,
+    view: 'one',
+    active: qs.length ? qs[0].id : null,
+    graded: false,
+    results: null,
+    score: 0,
+    total: qs.length
+  };
+}
+function session(mode){
+  if (!S.sessions[mode]) S.sessions[mode] = newSession(mode);
+  return S.sessions[mode];
+}
+function hasBox(s){ return s.mode === 'meaning' || s.mode === 'example'; }
+function partIdxOf(s){
+  if (!s.parts || !s.parts.length) return 0;
+  let q;
+  if (s.view === 'paper'){
+    q = s.questions.find(x => x.id === s.active);
+  } else {
+    q = s.questions[s.cursor];
+  }
+  return q && typeof q.part === 'number' ? q.part : 0;
+}
+function curPart(s){ return s.parts[partIdxOf(s)] || s.parts[0]; }
+
+/* ==========================================================
+   채점
+   ========================================================== */
+function isCorrect(q, raw){
+  const v = String(raw || '');
+  if (!v.trim()) return false;
+  if (q.kind === 'en2ko') return normKo(v) === normKo(q.answer);
+  if (q.kind === 'meaning' || q.kind === 'ko2en') return normEn(v) === normEn(q.answer);
+  if (q.kind === 'example') return normEn(v) === normEn(q.answer) || normEn(v) === normEn(q.form);
+  return false;
+}
+
+function gradeSession(s){
+  const results = {};
+  let score = 0;
+  s.questions.forEach(q => {
+    const raw = s.answers[q.id] || '';
+    const ok = isCorrect(q, raw);
+    results[q.id] = { ok: ok, raw: raw, credited: false };
+    if (ok) score++;
+  });
+  s.graded = true;
+  s.results = results;
+  s.score = score;
+  const prev = readJSON(K_BEST(s.mode), null);
+  if (!prev || score > prev.score){
+    store.set(K_BEST(s.mode), JSON.stringify({score: score, total: s.total, at: Date.now()}));
+  }
+  store.set(K_WRONG(s.mode), JSON.stringify(s.questions.filter(q => !results[q.id].ok).map(q => q.no)));
+  return score;
+}
+
+function recount(s){
+  if (!s.graded) return 0;
+  let n = 0;
+  s.questions.forEach(q => { if (s.results[q.id] && s.results[q.id].ok) n++; });
+  s.score = n;
+  return n;
+}
+
+/* ==========================================================
+   렌더
+   ========================================================== */
+function render(){
+  const isWB = S.tab === 'wordbook';
+  $('#screen-exam').hidden = isWB;
+  $('#screen-wordbook').hidden = !isWB;
+  $('#dock').hidden = isWB || S.overlayOpen;
+  $$('.mtab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === S.tab)));
+  if (isWB) renderWordbook(); else renderExam();
+  syncSoundButtons();
+}
+
+function renderExam(){
+  const s = session(S.tab);
+  $('#askbar').hidden = !S.askOpen;
+
+  const answered = s.questions.filter(q => (s.answers[q.id] || '').trim()).length;
+  const pIdx = partIdxOf(s);
+  const part = s.parts[pIdx];
+  const boxy = hasBox(s);
+
+  // progress
+  if (s.view === 'paper'){
+    $('#progtext').innerHTML = '<b>' + answered + '</b> / ' + s.total + ' 채움';
+    $('#progfill').style.width = Math.max(3, Math.round(answered / Math.max(1,s.total) * 100)) + '%';
+  } else if (boxy && s.parts.length > 1){
+    const done = part.questions.filter(q => (s.answers[q.id] || '').trim()).length;
+    $('#progtext').innerHTML = 'Part ' + (pIdx + 1) + ' <i>·</i> <b>' + (s.cursor - s.questions.indexOf(part.questions[0]) + 1) +
+      '</b> / ' + part.questions.length + ' <i>·</i> 전체 ' + answered + '/' + s.total;
+    $('#progfill').style.width = Math.max(3, Math.round(done / Math.max(1, part.questions.length) * 100)) + '%';
+  } else {
+    $('#progtext').innerHTML = '<b>' + (s.cursor + 1) + '</b> / ' + s.total;
+    $('#progfill').style.width = Math.max(3, Math.round((s.cursor + 1) / Math.max(1,s.total) * 100)) + '%';
+  }
+  $$('.seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === s.view)));
+
+  // part bar
+  const bar = $('#partbar');
+  if (boxy && s.parts.length > 1){
+    bar.hidden = false;
+    bar.innerHTML = s.parts.map((p, i) => {
+      const done = p.questions.filter(q => (s.answers[q.id] || '').trim()).length;
+      const total = p.questions.length;
+      return '<button class="pbtn' + (i === pIdx ? '' : '') + (done >= total && total ? ' done' : '') + '" data-part="' + i + '" aria-pressed="' + (i === pIdx) + '">' +
+        '<b>Part ' + (i + 1) + '</b><span>' + (total ? (p.from === p.to ? 'No.' + p.from : 'No.' + p.from + '–' + p.to) : '—') + ' · ' + total + '개</span>' +
+        '<i>' + done + ' / ' + total + '</i></button>';
+    }).join('');
+  } else {
+    bar.hidden = true;
+    bar.innerHTML = '';
+  }
+
+  // question area
+  const area = $('#questionArea');
+  area.classList.toggle('paper-mode', s.view === 'paper');
+  area.innerHTML = s.view === 'paper' ? paperHTML(s) : cardHTML(s, s.questions[s.cursor]);
+
+  // actions
+  const acts = $('#actions');
+  if (s.view === 'paper'){
+    acts.innerHTML =
+      '<button class="btn grow go" data-act="grade">채점하기</button>' +
+      '<button class="btn" data-act="shuffle">다시 섞기</button>';
+  } else {
+    const last = s.cursor >= s.total - 1;
+    acts.innerHTML =
+      '<button class="btn" data-act="prev"' + (s.cursor === 0 ? ' disabled' : '') + '>← 이전</button>' +
+      (last ? '<button class="btn go grow" data-act="grade">채점하기</button>'
+            : '<button class="btn grow" data-act="next">다음 →</button>') +
+      (last ? '' : '<button class="btn ghost" data-act="grade" style="padding:11px 10px">채점</button>');
+  }
+
+  // tray
+  $('#tray').hidden = !boxy;
+  if (boxy) renderTray(s);
+}
+
+function cardHTML(s, q){
+  if (!q) return '<div class="qwrap"><div class="qcard"><p class="qprompt">단어가 없습니다.</p></div></div>';
+  const val = s.answers[q.id] || '';
+  const res = s.graded && s.results ? s.results[q.id] : null;
+  const partLabel = (s.parts.length > 1 && typeof q.part === 'number') ? 'P' + (q.part + 1) + '<u>·</u>' : '';
+  const qnum = (s.parts.length > 1 && q.pnum) ? String(q.pnum).padStart(2,'0') : String(s.cursor + 1).padStart(2,'0');
+  let inner = '';
+
+  if (q.kind === 'example'){
+    inner += '<div class="sentrow"><p class="sent">' + esc(q.parts[0]) +
+      '<input class="gap" id="ans" data-qid="' + q.id + '" value="' + esc(val) + '" placeholder="________" ' +
+      'inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="빈칸에 들어갈 단어">' +
+      (q.parts[1] !== undefined ? esc(q.parts[1]) : '') + '</p>' +
+      '<button class="spk" data-sayex="' + q.no + '" data-qid="' + q.id + '" aria-label="예문 읽어주기">🔊</button></div>' +
+      '<p class="hintline">빈칸을 눌러 직접 쓰거나, 아래 <b>Word Box 번호</b>로 골라요</p>';
+    if (q.form.toLowerCase() !== q.word.toLowerCase()){
+      inner += '<p class="formnote" id="formnote">예문에서는 <b>' + esc(q.form) + '</b> 으로 씁니다 <i>·</i> ' + esc(q.why) +
+        ' <span style="opacity:.75">(기본형 ' + esc(q.word) + ' 그대로 써도 정답)</span></p>';
+    } else {
+      inner += '<p class="formnote" id="formnote" hidden></p>';
+    }
+  } else {
+    const pko = q.promptKo ? ' ko' : '';
+    inner += '<div class="promptrow">' +
+      '<p class="qprompt' + pko + '">' + esc(q.prompt) + '</p>' +
+      (q.kind === 'meaning'
+        ? '<button class="spk" data-say="' + esc(q.prompt) + '" aria-label="영영 뜻 듣기">🔊</button>'
+        : (q.promptEn ? '<button class="spk" data-say="' + esc(q.prompt) + '" aria-label="단어 발음 듣기">🔊</button>' : '')) +
+      '</div>';
+    inner += '<div class="answerzone"><span class="anslabel">' +
+      (q.kind === 'en2ko' ? '한글 뜻' : '영어 단어') + '</span>' +
+      '<input class="ans' + (q.kind === 'en2ko' ? ' ko' : '') + '" id="ans" data-qid="' + q.id + '" value="' + esc(val) + '" ' +
+      'placeholder="' + (q.kind === 'en2ko' ? '뜻을 쓰세요' : '단어나 번호') + '" inputmode="' +
+      (q.kind === 'en2ko' ? 'text' : 'text') + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">' +
+      (q.kind === 'meaning' ? '<p class="hintline">아래 <b>Word Box 번호</b>를 눌러도 되고, 직접 써도 돼요</p>' : '') + '</div>';
+  }
+
+  if (res){
+    const corr = q.kind === 'example' ? q.form : q.answer;
+    inner += '<div class="mark ' + (res.ok ? 'ok' : 'no') + '">' +
+      '<span class="bigmark">' + (res.ok ? '✓' : '✕') + '</span>' +
+      '<span>' + (res.ok ? '정답!' : '정답은') + '</span>' +
+      '<span class="corr">' + esc(corr) + '</span>' +
+      '<button class="spk sm" data-say="' + esc(corr) + '" aria-label="정답 발음 듣기">🔊</button>' +
+      '</div>';
+  }
+
+  return '<div class="qwrap" id="qwrap"><div class="qcard">' +
+    '<div class="qtop"><span class="qno">' + partLabel + qnum + '</span>' +
+    '<span class="qkind">' + esc(q.label) + '</span>' +
+    '<span class="qpos">' + esc(q.posKo || '') + '</span></div>' +
+    inner + '</div></div>';
+}
+
+function paperHTML(s){
+  const multi = s.parts.length > 1;
+  let out = '<ul class="paper" id="paper">';
+  let lastPart = -1;
+  s.questions.forEach((q, i) => {
+    if (multi && q.part !== lastPart){
+      lastPart = q.part;
+      const p = s.parts[q.part];
+      out += '<li class="parthead">Part ' + (q.part + 1) +
+        '<span class="n">No.' + p.from + '–' + p.to + ' · Word Box ' + p.chips.length + '개</span></li>';
+    }
+    const val = s.answers[q.id] || '';
+    const res = s.graded && s.results ? s.results[q.id] : null;
+    const num = multi ? (q.part + 1) + '-' + String(q.pnum).padStart(2,'0') : String(i + 1).padStart(2,'0');
+    const active = s.active === q.id;
+    let promptHTML, inputHTML;
+    if (q.kind === 'example'){
+      promptHTML = '<div class="promptrow"><p class="pprompt">' + esc(q.parts[0]) + '________' + esc(q.parts[1] || '') + '</p>' +
+        '<button class="spk sm" data-sayex="' + q.no + '" data-qid="' + q.id + '" aria-label="예문 읽어주기">🔊</button></div>';
+      inputHTML = '<input class="pans" data-qid="' + q.id + '" value="' + esc(val) + '" placeholder="번호 또는 단어" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">';
+    } else if (q.kind === 'en2ko'){
+      promptHTML = '<p class="pprompt">' + esc(q.prompt) + '</p>';
+      inputHTML = '<input class="pans ko" data-qid="' + q.id + '" value="' + esc(val) + '" placeholder="한글 뜻" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">';
+    } else {
+      promptHTML = '<p class="pprompt' + (q.promptKo ? ' ko' : '') + '">' + esc(q.prompt) + '</p>';
+      inputHTML = '<input class="pans" data-qid="' + q.id + '" value="' + esc(val) + '" placeholder="번호 또는 단어" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">';
+    }
+    let foot = '';
+    if (res){
+      const corr = q.kind === 'example' ? q.form : q.answer;
+      foot = '<div class="pfoot">' +
+        (res.ok ? '<span class="ok-t">✓ 정답</span>' : '<span class="no-t">✕ 정답</span><span class="corr">' + esc(corr) + '</span>') +
+        '<button class="spk sm" data-say="' + esc(corr) + '" aria-label="정답 발음 듣기">🔊</button></div>';
+    } else if (q.kind === 'example' && q.form.toLowerCase() !== q.word.toLowerCase()){
+      foot = '<div class="pfoot"><span style="color:var(--ink-2)">' + esc(q.form) + ' (' + esc(q.why) + ')</span></div>';
+    }
+    out += '<li class="prow' + (active ? ' active' : '') + (res ? (res.ok ? ' ok' : ' no') : '') + '" data-row="' + q.id + '">' +
+      '<span class="pno">' + num + '</span>' +
+      '<div class="pbody">' + promptHTML + inputHTML + foot + '</div></li>';
+  });
+  return out + '</ul>';
+}
+
+function renderTray(s){
+  if (!hasBox(s)) return;
+  const pIdx = partIdxOf(s);
+  const part = s.parts[pIdx];
+  if (!part) return;
+  const activeId = s.view === 'paper' ? s.active : (s.questions[s.cursor] && s.questions[s.cursor].id);
+  const picked = activeId ? (s.answers[activeId] || '') : '';
+  const pickedKey = normEn(picked);
+  const usedSet = {};
+  part.questions.forEach(q => {
+    const v = (s.answers[q.id] || '').trim();
+    if (v && q.id !== activeId) usedSet[normEn(v)] = true;
+  });
+  const usedCount = Object.keys(usedSet).length + (pickedKey ? 1 : 0);
+
+  $('#traylbl').textContent = (s.parts.length > 1 ? 'Part ' + (pIdx + 1) + ' ' : '') + 'Word Box';
+  $('#traycount').innerHTML = part.chips.length + '개 <i>·</i> 남은 <b>' + Math.max(0, part.chips.length - usedCount) + '</b> <i>·</i> 번호로 골라요';
+  $('#chips').innerHTML = part.chips.map(c => {
+    const key = normEn(c.word);
+    const isPicked = pickedKey && key === pickedKey;
+    const isUsed = !isPicked && usedSet[key];
+    return '<li><button class="chip' + (isPicked ? ' picked' : (isUsed ? ' used' : '')) + '" data-word="' + esc(c.word) + '" data-num="' + c.n + '">' +
+      '<span class="cnum">' + c.n + '</span><span class="cword">' + esc(c.word) + '</span></button></li>';
+  }).join('');
+  $('#chips').classList.toggle('collapsed', S.trayCollapsed);
+  $('#traytoggle').textContent = S.trayCollapsed ? '펼치기' : '접기';
+}
+
+/* ---------- 단어장 ---------- */
+function starSet(){
+  const set = {};
+  WORDS.forEach(w => { if (store.get(K_STAR(w.no)) === '1') set[w.no] = true; });
+  return set;
+}
+function wrongNosAll(){
+  const set = {};
+  MODES.forEach(m => {
+    const arr = readJSON(K_WRONG(m), []);
+    if (Array.isArray(arr)) arr.forEach(n => set[n] = true);
+  });
+  return set;
+}
+function renderWordbook(){
+  const stars = starSet();
+  const wrongs = wrongNosAll();
+  const starCount = Object.keys(stars).length;
+  const wrongCount = Object.keys(wrongs).length;
+  $('#wbstarcount').textContent = starCount;
+  $('#wbwrongcount').textContent = wrongCount;
+  $('#fstarcount').textContent = starCount;
+  $('#fwrongcount').textContent = wrongCount;
+  $$('.fbtn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === S.filter)));
+
+  let list = WORDS.slice();
+  if (S.filter === 'star') list = list.filter(w => stars[w.no]);
+  if (S.filter === 'wrong') list = list.filter(w => wrongs[w.no]);
+
+  const wbmode = $('#wbmode');
+  if (S.filter !== 'all' && list.length){
+    wbmode.innerHTML = '<button class="btn go" data-act="exam-subset" style="font-size:12.5px;padding:9px 12px">이 ' +
+      list.length + '개 단어로 시험 보기</button>';
+  } else {
+    wbmode.innerHTML = '';
+  }
+
+  const ul = $('#wblist');
+  if (!list.length){
+    ul.innerHTML = '<li class="wbempty">' + (S.filter === 'star' ? '아직 ★ 단어가 없어요. 단어 옆 ☆를 눌러 담아 보세요.' : '아직 틀린 단어가 없어요!') + '</li>';
+    return;
+  }
+  ul.innerHTML = list.map(w => {
+    const starred = !!stars[w.no];
+    return '<li class="wrow" data-no="' + w.no + '">' +
+      '<div class="wtop">' +
+        '<span class="wno">' + String(w.no).padStart(2, '0') + '</span>' +
+        '<button class="wword" data-say="' + esc(w.w) + '" aria-label="' + esc(w.w) + ' 발음 듣기">' + esc(w.w) + '<span class="mini">🔊</span></button>' +
+        '<span class="wpos">' + esc(w.pos) + '(' + esc(w.posKo) + ')</span>' +
+        '<button class="wstar" data-act="star" data-no="' + w.no + '" aria-pressed="' + (starred ? 'true' : 'false') + '" aria-label="' + esc(w.w) + ' 즐겨찾기">' + (starred ? '★' : '☆') + '</button>' +
+      '</div>' +
+      '<div class="wmean"><span class="ko">' + esc(w.ko) + '</span><span class="sep">|</span><span class="en">' + esc(w.en) + '</span></div>' +
+      '<p class="wsent"><span class="wsenttext">' + sentenceHTML(w) + '</span>' +
+        '<button class="spk sm" data-say="' + esc(fullSentence(w)) + '" aria-label="예문 듣기">🔊</button></p>' +
+      '</li>';
+  }).join('');
+}
+
+/* ==========================================================
+   결과 시트
+   ========================================================== */
+function openResult(s){
+  const score = recount(s);
+  const total = s.total;
+  const wrong = s.questions.filter(q => s.results[q.id] && !s.results[q.id].ok);
+  const prevBest = readJSON(K_BEST(s.mode), null);
+  const msg = score === total ? '완벽해요! 모두 맞았어요'
+    : (score >= total * 0.8 ? '아주 잘했어요' : (score >= total * 0.6 ? '조금만 더 힘내요' : '틀린 단어를 다시 봐요'));
+
+  let rows = '';
+  if (wrong.length){
+    rows = '<ul class="wronglist">' + wrong.map(q => {
+      const r = s.results[q.id];
+      const corr = q.kind === 'example' ? q.form : q.answer;
+      const promptText = q.kind === 'example' ? (q.parts[0] + '________' + (q.parts[1] || '')) : q.prompt;
+      const promptCls = (q.kind === 'en2ko' || q.promptKo) ? ' ko' : '';
+      const mine = (r.raw || '').trim();
+      const corrCls = q.kind === 'en2ko' ? ' ko' : '';
+      const tag = (s.parts.length > 1 && typeof q.part === 'number') ? 'P' + (q.part + 1) + '-' + String(q.pnum).padStart(2,'0') : String(q.no).padStart(2,'0');
+      return '<li class="wrongrow">' +
+        '<span class="n">' + tag + '</span>' +
+        '<div class="q"><div class="p' + promptCls + '">' + esc(promptText) + '</div>' +
+        '<div class="a">' + (mine ? '<span class="mine">' + esc(mine) + '</span>' : '<span class="mine">안 씀</span>') +
+        '<span>→</span><span class="right' + corrCls + '">' + esc(corr) + '</span>' +
+        '<button class="spk sm" data-say="' + esc(q.kind === 'example' ? fullSentence(BY_NO[q.no]) : corr) + '" aria-label="발음 듣기">🔊</button>' +
+        '</div></div><span></span>' +
+        (q.kind === 'en2ko' ? '<button class="credit" data-act="credit" data-qid="' + q.id + '">맞은 걸로 인정</button>' : '') +
+        '</li>';
+    }).join('') + '</ul>';
+  } else {
+    rows = '<div class="allcorrect">다 맞았어요! 🎉<br><span style="font-family:var(--font-body);font-size:12.5px;color:var(--ink-2)">한 번 더 섞어서 볼까요?</span></div>';
+  }
+
+  $('#sheet').innerHTML =
+    '<div class="sheethead"><span class="sheetlbl">Result · ' + esc(modeLabel(s.mode)) + '</span>' +
+    '<button class="xbtn" data-act="closesheet" aria-label="닫기">✕</button></div>' +
+    '<div class="scorebox">' +
+      '<div class="stamp"><b>' + score + '<i>/</i>' + total + '</b><span>SCORE</span></div>' +
+      '<div class="scoremsg"><b>' + msg + '</b><span>맞힌 문제 ' + score + '개 · 틀린 문제 ' + wrong.length + '개' +
+      (prevBest ? '<br>이 모드 최고 기록 ' + prevBest.score + ' / ' + prevBest.total : '') +
+      '</span></div>' +
+    '</div>' + rows +
+    '<div class="sheetbtns">' +
+      (wrong.length ? '<button class="btn go" data-act="retry-wrong">틀린 문제만 다시 (' + wrong.length + ')</button>' : '') +
+      '<button class="btn" data-act="retry-all">전체 다시 섞어</button>' +
+      '<button class="btn wide" data-act="go-wordbook">단어장에서 보기</button>' +
+    '</div>';
+
+  S.overlayOpen = true;
+  $('#overlay').hidden = false;
+  $('#dock').hidden = true;
+}
+function closeResult(){
+  S.overlayOpen = false;
+  $('#overlay').hidden = true;
+  $('#sheet').innerHTML = '';
+  render();
+}
+function modeLabel(m){ return m === 'meaning' ? 'Meaning' : m === 'simple' ? 'Simple' : 'Example Sentence'; }
+
+/* ==========================================================
+   동작
+   ========================================================== */
+let advTimer = null;
+function cancelAdvance(){ if (advTimer){ clearTimeout(advTimer); advTimer = null; } }
+
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 1500);
+}
+
+function setAnswer(s, qid, val){
+  s.answers[qid] = val;
+  if (s.graded && s.results && s.results[qid]){
+    const q = s.questions.find(x => x.id === qid);
+    if (q) s.results[qid] = { ok: isCorrect(q, val), raw: val, credited: s.results[qid].credited };
+    recount(s);
+  }
+}
+
+/** Word Box 칩/번호 선택 → 현재 빈칸 채우기 */
+function fillFromChip(word, opts){
+  const s = session(S.tab);
+  const qid = s.view === 'paper' ? s.active : (s.questions[s.cursor] && s.questions[s.cursor].id);
+  if (!qid) return;
+  const cur = (s.answers[qid] || '').trim();
+  const already = normEn(cur) === normEn(word);
+  if (already && !(opts && opts.keep)){
+    setAnswer(s, qid, '');
+    renderTray(s);
+    const inp = $('#' + (s.view === 'paper' ? 'x' : 'ans')) || $('.prow[data-row="' + qid + '"] input');
+    if (inp) inp.value = '';
+    return;
+  }
+  setAnswer(s, qid, word);
+  if (Sound.on) Sound.say(word);
+  spotFill(s, qid, word);
+
+  if (s.view === 'paper'){
+    const idx = s.questions.findIndex(x => x.id === qid);
+    const next = s.questions.slice(idx + 1).find(x => !(s.answers[x.id] || '').trim())
+      || s.questions.find(x => !(s.answers[x.id] || '').trim());
+    if (next) s.active = next.id;
+    renderExam();
+    const el = $('.prow[data-row="' + (next ? next.id : qid) + '"]');
+    if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  } else if (!s.graded && !cur && s.cursor < s.total - 1){
+    renderTray(s);
+    cancelAdvance();
+    advTimer = setTimeout(() => {
+      advTimer = null;
+      const q = s.questions[s.cursor];
+      if (s.view === 'one' && !s.graded && s.cursor < s.total - 1 && q && normEn(s.answers[q.id]) === normEn(word)){
+        s.cursor++;
+        renderExam();
+        const w = $('#qwrap'); if (w){ w.classList.add('flash'); setTimeout(() => w.classList.remove('flash'), 300); }
+      }
+    }, 320);
+  } else {
+    renderTray(s);
+    const inp = $('#ans'); if (inp) inp.value = s.answers[qid] || '';
+  }
+}
+
+function spotFill(s, qid, word){
+  // 입력칸 값 맞추기 (포커스 유지)
+  if (s.view === 'one'){
+    const inp = $('#ans');
+    if (inp && inp.dataset.qid === qid) inp.value = word;
+  } else {
+    const inp = $('.prow[data-row="' + qid + '"] input');
+    if (inp) inp.value = word;
+  }
+}
+
+function goTab(tab){
+  cancelAdvance();
+  S.tab = tab;
+  S.askOpen = false;
+  render();
+  const m = $('#main'); if (m) m.scrollTop = 0;
+}
+
+function doGrade(){
+  const s = session(S.tab);
+  const unanswered = s.questions.filter(q => !(s.answers[q.id] || '').trim()).length;
+  if (unanswered > 0 && !S.askOpen){
+    S.askOpen = true;
+    $('#asktext').innerHTML = '아직 <b>' + unanswered + '</b>문제가 비어 있어요. 그래도 채점할까요?';
+    $('#askbar').hidden = false;
+    return;
+  }
+  S.askOpen = false;
+  $('#askbar').hidden = true;
+  gradeSession(s);
+  openResult(s);
+}
+
+function startSession(mode, words, keepView){
+  const prev = S.sessions[mode];
+  const view = keepView === false ? 'one' : (prev ? prev.view : 'one');
+  const s = newSession(mode, words);
+  s.view = view;
+  S.sessions[mode] = s;
+  S.askOpen = false;
+  return s;
+}
+
+/* ==========================================================
+   이벤트
+   ========================================================== */
+document.addEventListener('click', function(ev){
+  const t = ev.target;
+  if (!t || typeof t.closest !== 'function') return;
+
+  /* 음성 토글 */
+  if (t.closest('[data-act="sound"]')){ toggleSound(); return; }
+
+  /* 발음 버튼 */
+  const sayBtn = t.closest('[data-say]');
+  if (sayBtn){
+    ev.preventDefault();
+    Sound.say(sayBtn.getAttribute('data-say') || '');
+    return;
+  }
+
+  /* 예문 읽기 (빈칸은 잠시 쉬고, 답을 썼으면 완성된 문장) */
+  const exBtn = t.closest('[data-sayex]');
+  if (exBtn){
+    ev.preventDefault();
+    const w = BY_NO[parseInt(exBtn.getAttribute('data-sayex'), 10)];
+    const s = session(S.tab);
+    const answered = (s.answers[exBtn.getAttribute('data-qid')] || '').trim();
+    if (w){
+      const parts = sentenceParts(w);
+      Sound.sayParts([parts[0], answered ? formOf(w) : 'blank', parts[1] || '']);
+    }
+    return;
+  }
+
+  /* 탭 */
+  const tabBtn = t.closest('.mtab');
+  if (tabBtn){ goTab(tabBtn.dataset.tab); return; }
+
+  /* 보기 방식 */
+  const viewBtn = t.closest('[data-view]');
+  if (viewBtn){
+    const s = session(S.tab);
+    cancelAdvance();
+    s.view = viewBtn.dataset.view;
+    S.askOpen = false;
+    renderExam();
+    return;
+  }
+
+  /* Part 전환 */
+  const pbtn = t.closest('.pbtn');
+  if (pbtn){
+    const s = session(S.tab);
+    const idx = parseInt(pbtn.dataset.part, 10);
+    const part = s.parts[idx];
+    if (part && part.questions.length){
+      if (s.view === 'paper'){
+        s.active = part.questions[0].id;
+        renderExam();
+        const el = $('.prow[data-row="' + s.active + '"]');
+        if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      } else {
+        const target = part.questions.find(q => !(s.answers[q.id] || '').trim()) || part.questions[0];
+        s.cursor = s.questions.indexOf(target);
+        if (s.cursor < 0) s.cursor = 0;
+        renderExam();
+      }
+    }
+    return;
+  }
+
+  /* 필터 */
+  const fbtn = t.closest('.fbtn');
+  if (fbtn){ S.filter = fbtn.dataset.filter; renderWordbook(); return; }
+
+  /* 단어장 단어 (발음) */
+  const wword = t.closest('.wword');
+  if (wword){ Sound.say(wword.getAttribute('data-say')); return; }
+
+  /* 별표 */
+  const star = t.closest('[data-act="star"]');
+  if (star){
+    const no = star.dataset.no;
+    if (store.get(K_STAR(no)) === '1') store.del(K_STAR(no)); else store.set(K_STAR(no), '1');
+    renderWordbook();
+    return;
+  }
+
+  /* Word Box 칩 */
+  const chip = t.closest('.chip');
+  if (chip){ cancelAdvance(); fillFromChip(chip.dataset.word); return; }
+
+  /* 시험지 행 선택 */
+  const prow = t.closest('.prow');
+  if (prow && !t.closest('input')){
+    const s = session(S.tab);
+    s.active = prow.dataset.row;
+    renderExam();
+    const el = $('.prow[data-row="' + s.active + '"] input');
+    if (el) el.focus();
+    return;
+  }
+
+  /* 버튼 동작 */
+  const act = t.closest('[data-act]');
+  if (!act) return;
+  const a = act.dataset.act;
+  const s = session(S.tab);
+
+  if (a === 'prev'){ cancelAdvance(); if (s.cursor > 0){ s.cursor--; renderExam(); } }
+  else if (a === 'next'){ cancelAdvance(); if (s.cursor < s.total - 1){ s.cursor++; renderExam(); } }
+  else if (a === 'grade'){ cancelAdvance(); doGrade(); }
+  else if (a === 'gradeanyway'){ S.askOpen = false; $('#askbar').hidden = true; gradeSession(s); openResult(s); }
+  else if (a === 'keep'){ S.askOpen = false; $('#askbar').hidden = true; }
+  else if (a === 'shuffle'){ cancelAdvance(); startSession(S.tab, s.words); renderExam(); toast('새로 섞었어요'); }
+  else if (a === 'traytoggle'){ S.trayCollapsed = !S.trayCollapsed; renderTray(s); }
+  else if (a === 'closesheet'){ closeResult(); }
+  else if (a === 'retry-wrong'){
+    const wrong = s.questions.filter(q => s.results[q.id] && !s.results[q.id].ok).map(q => BY_NO[q.no]);
+    const words = wrong.length ? wrong : WORDS;
+    startSession(s.mode, words, false);
+    closeResult();
+    toast('틀린 ' + words.length + '문제로 다시 시작');
+  }
+  else if (a === 'retry-all'){
+    startSession(s.mode, WORDS, false);
+    closeResult();
+    toast('전체 25문제, 새로 섞었어요');
+  }
+  else if (a === 'go-wordbook'){ closeResult(); goTab('wordbook'); }
+  else if (a === 'credit'){
+    const qid = act.dataset.qid;
+    if (s.results && s.results[qid]){
+      s.results[qid].ok = true;
+      s.results[qid].credited = true;
+      const n = recount(s);
+      const prev = readJSON(K_BEST(s.mode), null);
+      if (!prev || n > prev.score) store.set(K_BEST(s.mode), JSON.stringify({score: n, total: s.total, at: Date.now()}));
+      store.set(K_WRONG(s.mode), JSON.stringify(s.questions.filter(q => !(s.results[q.id] && s.results[q.id].ok)).map(q => q.no)));
+      openResult(s);
+    }
+  }
+  else if (a === 'exam-subset'){
+    const stars = starSet(), wrongs = wrongNosAll();
+    let list = WORDS.slice();
+    if (S.filter === 'star') list = list.filter(w => stars[w.no]);
+    if (S.filter === 'wrong') list = list.filter(w => wrongs[w.no]);
+    const mode = MODES.indexOf(S.tab) >= 0 ? S.tab : 'meaning';
+    startSession(mode, list.length ? list : WORDS, false);
+    goTab(mode);
+    toast(list.length + '개 단어로 시험 시작');
+  }
+});
+
+/* 입력 포커스 → 시험지 활성 행 동기화 */
+document.addEventListener('focusin', function(ev){
+  const inp = ev.target;
+  if (!inp || !inp.dataset || !inp.dataset.qid) return;
+  const s = session(S.tab);
+  if (s.view === 'paper' && s.active !== inp.dataset.qid){
+    s.active = inp.dataset.qid;
+    $$('.prow').forEach(r => r.classList.toggle('active', r.dataset.row === s.active));
+    renderTray(s);
+  }
+});
+
+/* 입력 */
+document.addEventListener('input', function(ev){
+  const inp = ev.target;
+  if (!inp || (inp.id !== 'ans' && !inp.classList.contains('pans'))) return;
+  const qid = inp.dataset.qid;
+  const s = session(S.tab);
+
+  // 번호로 고르기 (1~9) — Word Box가 있는 모드에서만
+  if (hasBox(s) && s.view !== undefined){
+    const part = (function(){
+      const q = s.questions.find(x => x.id === qid);
+      return q ? s.parts[q.part] : null;
+    })();
+    const m = /^\s*([1-9])\s*$/.exec(inp.value);
+    if (part && m){
+      const pick = part.chips.find(c => c.n === parseInt(m[1], 10));
+      if (pick){
+        setAnswer(s, qid, pick.word);
+        inp.value = pick.word;
+        if (Sound.on) Sound.say(pick.word);
+        renderTray(s);
+        return;
+      }
+    }
+  }
+
+  setAnswer(s, qid, inp.value);
+  if (s.view === 'paper') s.active = qid;
+
+  // 예문 형태 안내
+  if (s.mode === 'example'){
+    const q = s.questions.find(x => x.id === qid);
+    const note = $('#formnote');
+    if (q && note && q.form.toLowerCase() !== q.word.toLowerCase()){
+      if (normEn(inp.value) && normEn(inp.value) === normEn(q.word)){
+        note.innerHTML = '예문에서는 <b>' + esc(q.form) + '</b> 으로 씁니다 <i>·</i> ' + esc(q.why) +
+          ' <span style="opacity:.75">(기본형 ' + esc(q.word) + ' 그대로 써도 정답)</span>';
+        note.hidden = false;
+      }
+    }
+  }
+  renderTray(s);
+});
+
+/* 엔터 */
+document.addEventListener('keydown', function(ev){
+  if (ev.key !== 'Enter') return;
+  const inp = ev.target;
+  if (!inp || (inp.id !== 'ans' && !inp.classList.contains('pans'))) return;
+  ev.preventDefault();
+  const s = session(S.tab);
+  if (s.view === 'one' && s.cursor < s.total - 1){ s.cursor++; renderExam(); }
+  else if (s.view === 'one'){ doGrade(); }
+  else {
+    const idx = s.questions.findIndex(x => x.id === inp.dataset.qid);
+    const next = s.questions[idx + 1];
+    if (next){
+      s.active = next.id;
+      renderExam();
+      const el = $('.prow[data-row="' + next.id + '"] input');
+      if (el){ el.focus(); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    }
+  }
+});
+
+/* 오버레이 바깥 탭 → 닫기 */
+$('#overlay').addEventListener('click', function(ev){ if (ev.target === this) closeResult(); });
+
+/* ==========================================================
+   음성 토글
+   ========================================================== */
+function syncSoundButtons(){
+  $$('[data-act="sound"]').forEach(b => {
+    b.setAttribute('aria-pressed', String(Sound.on));
+    const lbl = b.querySelector('.sndlabel');
+    if (lbl) lbl.textContent = Sound.on ? '소리' : '꺼짐';
+  });
+}
+function toggleSound(){
+  Sound.on = !Sound.on;
+  store.set(K_SOUND, Sound.on ? '1' : '0');
+  if (!Sound.on && Sound.supported()){ try { window.speechSynthesis.cancel(); } catch(e){} }
+  syncSoundButtons();
+  toast(Sound.on ? '소리 켜짐 · 누르면 발음이 나와요' : '소리 꺼짐');
+}
+
+/* ==========================================================
+   시작
+   ========================================================== */
+(function init(){
+  const savedSound = store.get(K_SOUND);
+  Sound.on = savedSound === null ? true : savedSound === '1';
+  if (Sound.supported() && typeof window.speechSynthesis.getVoices === 'function'){
+    try { window.speechSynthesis.getVoices(); } catch(e){}
+    try {
+      if (window.speechSynthesis.addEventListener){
+        window.speechSynthesis.addEventListener('voiceschanged', function(){ Sound.voice = Sound.pickVoice(); });
+      }
+    } catch(e){}
+  }
+  session('meaning'); // 기본 진입 = Meaning
+  render();
+})();
+</script>
+</body>
+</html>
