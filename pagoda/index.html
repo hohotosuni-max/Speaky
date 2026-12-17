@@ -839,21 +839,45 @@ function readJSON(key, fallback){
 }
 
 /* ==========================================================
-   음성 (Web Speech API) — 반드시 클릭 핸들러 안에서 동기 호출
+   음성 — 실제 발음 MP3(audio/w01~w25, m01~m25) 우선 재생.
+   반드시 클릭 핸들러 안에서 동기 호출해야 iOS 에서도 소리가 난다.
+   MP3 가 없는 곳(오프라인·미탑재)에서만 speechSynthesis 를 보조로 쓴다.
    ========================================================== */
 const Sound = {
   on: true,
   voice: null,
   unlocked: false,
+  el: null,               // 단일 HTMLAudioElement (playsinline)
+  _failed: {},            // 로드 실패한 파일 → 다음부터는 보조 음성
+  _want: 0,               // 마지막 재생 요청 번호(늦게 온 실패 무시용)
   _lastUtterance: null,
   _timer: null,
+  pad2(n){
+    const v = parseInt(n, 10);
+    return (v < 10 ? '0' : '') + v;
+  },
+  fileFor(kind, no){
+    const n = parseInt(no, 10);
+    if (!n || n < 1) return '';
+    return 'audio/' + (kind === 'meaning' ? 'm' : 'w') + this.pad2(n) + '.mp3';
+  },
+  audio(){
+    if (this.el) return this.el;
+    try {
+      const a = new Audio();
+      a.setAttribute('playsinline', '');
+      a.setAttribute('webkit-playsinline', '');
+      a.preload = 'auto';
+      this.el = a;
+    } catch(e){ this.el = null; }
+    return this.el;
+  },
   unlockAudio(){
     if (this.unlocked) return;
     this.unlocked = true;
     try {
-      const a = new Audio();
-      a.setAttribute('playsinline', '');
-      a.preload = 'auto';
+      const a = this.audio();
+      if (!a) return;
       a.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQAAAAA=';
       const p = a.play();
       if (p && p.catch) p.catch(function(){});
@@ -909,7 +933,43 @@ const Sound = {
     const text = (parts || []).filter(p => p !== undefined && p !== null && String(p).trim()).join(' ');
     if (!text) return;
     this.say(text, opts);
-  }
+  },
+  _fallback(text, opts){
+    if (!text) return;
+    try { this.say(text, opts); } catch(e){}
+  },
+  /** MP3 발음 재생. 파일이 없거나 재생이 안 되면 text 로 보조 음성. */
+  play(kind, no, text, opts){
+    if (!this.on) return;
+    this.unlockAudio();
+    const src = this.fileFor(kind, no);
+    const a = this.audio();
+    if (!src || !a || this._failed[src]){ this._fallback(text, opts); return; }
+    const self = this;
+    const token = ++this._want;
+    a.onerror = function(){
+      /* 없는 파일/막힌 요청 → 조용히 넘어가고 보조 음성으로 */
+      self._failed[src] = true;
+      if (token === self._want) self._fallback(text, opts);
+    };
+    try { a.pause(); } catch(e){}
+    try {
+      a.src = src;
+      try { a.currentTime = 0; } catch(e){}
+      const p = a.play();
+      if (p && p.catch) p.catch(function(err){
+        if (self._failed[src]) return;
+        if (err && err.name === 'AbortError') return;   // 다음 src 로 교체된 경우
+        self._failed[src] = true;
+        if (token === self._want) self._fallback(text, opts);
+      });
+    } catch(e){
+      this._failed[src] = true;
+      this._fallback(text, opts);
+    }
+  },
+  word(no, text, opts){ this.play('word', no, text, opts); },
+  meaning(no, text, opts){ this.play('meaning', no, text, opts); }
 };
 
 /* ==========================================================
@@ -999,7 +1059,7 @@ function buildParts(mode, words){
   return groupWords(words).map((g, i) => {
     const qs = g.length ? buildQuestions(mode, g) : [];
     qs.forEach((q, j) => { q.part = i; q.pnum = j + 1; });
-    const chips = shuffle(g).map((w, k) => ({ n: k + 1, word: w.w }));
+    const chips = shuffle(g).map((w, k) => ({ n: k + 1, word: w.w, no: w.no }));
     const from = g.length ? g[0].no : 0;
     const to = g.length ? g[g.length - 1].no : 0;
     return { idx: i, from: from, to: to, words: g, chips: chips, questions: qs };
@@ -1301,7 +1361,7 @@ function cardHTML(s, q){
   } else {
     inner += '<div class="promptrow">' +
       '<p class="qprompt">' + esc(q.prompt) + '</p>' +
-      '<button class="spk" data-say="' + esc(q.prompt) + '" aria-label="영영 뜻 듣기">🔊</button>' +
+      '<button class="spk" data-saym="' + q.no + '" data-say="' + esc(q.prompt) + '" aria-label="영영 뜻 듣기">🔊</button>' +
       '</div>';
     inner += '<div class="answerzone"><span class="anslabel">영어 단어</span>' +
       '<input class="ans" id="ans" data-qid="' + q.id + '" value="' + esc(val) + '" ' +
@@ -1315,7 +1375,7 @@ function cardHTML(s, q){
       '<span class="bigmark">' + (res.ok ? '✓' : '✕') + '</span>' +
       '<span>' + (res.ok ? '정답!' : '정답은') + '</span>' +
       '<span class="corr">' + esc(corr) + '</span>' +
-      '<button class="spk sm" data-say="' + esc(corr) + '" aria-label="정답 발음 듣기">🔊</button>' +
+      '<button class="spk sm" data-sayw="' + q.no + '" data-say="' + esc(corr) + '" aria-label="정답 발음 듣기">🔊</button>' +
       '</div>';
   }
 
@@ -1355,7 +1415,7 @@ function paperHTML(s){
       const corr = q.kind === 'example' ? q.form : q.answer;
       foot = '<div class="pfoot">' +
         (res.ok ? '<span class="ok-t">✓ 정답</span>' : '<span class="no-t">✕ 정답</span><span class="corr">' + esc(corr) + '</span>') +
-        '<button class="spk sm" data-say="' + esc(corr) + '" aria-label="정답 발음 듣기">🔊</button></div>';
+        '<button class="spk sm" data-sayw="' + q.no + '" data-say="' + esc(corr) + '" aria-label="정답 발음 듣기">🔊</button></div>';
     } else if (q.kind === 'example' && q.form.toLowerCase() !== q.word.toLowerCase()){
       foot = '<div class="pfoot"><span style="color:var(--ink-2)">' + esc(q.form) + ' (' + esc(q.why) + ')</span></div>';
     }
@@ -1386,7 +1446,7 @@ function renderTray(s){
     const key = normEn(c.word);
     const isPicked = pickedKey && key === pickedKey;
     const isUsed = !isPicked && usedSet[key];
-    return '<li><button class="chip' + (isPicked ? ' picked' : (isUsed ? ' used' : '')) + '" data-word="' + esc(c.word) + '" data-num="' + c.n + '">' +
+    return '<li><button class="chip' + (isPicked ? ' picked' : (isUsed ? ' used' : '')) + '" data-word="' + esc(c.word) + '" data-wno="' + c.no + '" data-num="' + c.n + '">' +
       '<span class="cnum">' + c.n + '</span><span class="cword">' + esc(c.word) + '</span></button></li>';
   }).join('');
   $('#chips').classList.toggle('collapsed', S.trayCollapsed);
@@ -1400,8 +1460,8 @@ function wrongCardHTML(no, rec, isDone){
   const cnt = (rec && rec.n) ? rec.n : 1;
   return '<li class="wcard' + (isDone ? ' isdone' : '') + '" data-no="' + no + '">' +
     '<div class="wcrow">' +
-      '<button class="wcword" data-say="' + esc(w.w) + '" aria-label="' + esc(w.w) + ' 발음 듣기">' + esc(w.w) + '</button>' +
-      '<button class="spk sm" data-say="' + esc(w.w) + '" aria-label="' + esc(w.w) + ' 발음 듣기">🔊</button>' +
+      '<button class="wcword" data-sayw="' + no + '" data-say="' + esc(w.w) + '" aria-label="' + esc(w.w) + ' 발음 듣기">' + esc(w.w) + '</button>' +
+      '<button class="spk sm" data-sayw="' + no + '" data-say="' + esc(w.w) + '" aria-label="' + esc(w.w) + ' 발음 듣기">🔊</button>' +
       '<span class="wcpos">' + esc(w.pos) + '(' + esc(w.posKo) + ')</span>' +
       (isDone ? '<span class="wcdone">외움 ✓</span>' : '<span class="wccnt">' + cnt + '회 오답</span>') +
     '</div>' +
@@ -1507,7 +1567,7 @@ function renderWordbook(){
     return '<li class="wrow" data-no="' + w.no + '">' +
       '<div class="wtop">' +
         '<span class="wno">' + String(w.no).padStart(2, '0') + '</span>' +
-        '<button class="wword" data-say="' + esc(w.w) + '" aria-label="' + esc(w.w) + ' 발음 듣기">' + esc(w.w) + '<span class="mini">🔊</span></button>' +
+        '<button class="wword" data-sayw="' + w.no + '" data-say="' + esc(w.w) + '" aria-label="' + esc(w.w) + ' 발음 듣기">' + esc(w.w) + '<span class="mini">🔊</span></button>' +
         '<span class="wpos">' + esc(w.pos) + '(' + esc(w.posKo) + ')</span>' +
         '<button class="wstar" data-act="star" data-no="' + w.no + '" aria-pressed="' + (starred ? 'true' : 'false') + '" aria-label="' + esc(w.w) + ' 즐겨찾기">' + (starred ? '★' : '☆') + '</button>' +
       '</div>' +
@@ -1542,12 +1602,13 @@ function openResult(s, graded){
       const tag = (s.parts.length > 1 && typeof q.part === 'number') ? 'P' + (q.part + 1) + '-' + String(q.pnum).padStart(2,'0') : String(q.no).padStart(2,'0');
       const w = byNo(q.no);
       const sayText = (q.kind === 'example' && w) ? fullSentence(w) : corr;
+      const sayWord = q.kind === 'example' ? '' : ' data-sayw="' + q.no + '"';
       return '<li class="wrongrow">' +
         '<span class="n">' + tag + '</span>' +
         '<div class="q"><div class="p">' + esc(promptText) + '</div>' +
         '<div class="a">' + (mine ? '<span class="mine">' + esc(mine) + '</span>' : '<span class="mine">안 씀</span>') +
         '<span>→</span><span class="right">' + esc(corr) + '</span>' +
-        '<button class="spk sm" data-say="' + esc(sayText) + '" aria-label="발음 듣기">🔊</button>' +
+        '<button class="spk sm"' + sayWord + ' data-say="' + esc(sayText) + '" aria-label="발음 듣기">🔊</button>' +
         '</div></div><span></span>' +
         '</li>';
     }).join('') + '</ul>';
@@ -1611,7 +1672,7 @@ function setAnswer(s, qid, val){
 }
 
 /** Word Box 칩/번호 선택 → 현재 빈칸 채우기 */
-function fillFromChip(word, opts){
+function fillFromChip(word, wno, opts){
   const s = session();
   const qid = s.view === 'paper' ? s.active : (s.questions[s.cursor] && s.questions[s.cursor].id);
   if (!qid) return;
@@ -1625,7 +1686,7 @@ function fillFromChip(word, opts){
     return;
   }
   setAnswer(s, qid, word);
-  if (Sound.on) Sound.say(word);
+  if (Sound.on) Sound.word(wno, word);
   spotFill(s, qid, word);
 
   if (s.view === 'paper'){
@@ -1718,7 +1779,21 @@ document.addEventListener('click', function(ev){
   /* 음성 토글 */
   if (t.closest('[data-act="sound"]')){ toggleSound(); return; }
 
-  /* 발음 버튼 */
+  /* 발음 버튼 — 단어/영영뜻은 실제 MP3 파일 재생 */
+  const wBtn = t.closest('[data-sayw]');
+  if (wBtn){
+    ev.preventDefault();
+    Sound.word(wBtn.getAttribute('data-sayw'), wBtn.getAttribute('data-say') || '');
+    return;
+  }
+  const mBtn = t.closest('[data-saym]');
+  if (mBtn){
+    ev.preventDefault();
+    Sound.meaning(mBtn.getAttribute('data-saym'), mBtn.getAttribute('data-say') || '');
+    return;
+  }
+
+  /* 발음 버튼 (MP3 없는 문장·기타) — speechSynthesis 보조 */
   const sayBtn = t.closest('[data-say]');
   if (sayBtn){
     ev.preventDefault();
@@ -1818,7 +1893,7 @@ document.addEventListener('click', function(ev){
 
   /* Word Box 칩 */
   const chip = t.closest('.chip');
-  if (chip){ cancelAdvance(); fillFromChip(chip.dataset.word); return; }
+  if (chip){ cancelAdvance(); fillFromChip(chip.dataset.word, chip.dataset.wno); return; }
 
   /* 시험지 행 선택 */
   const prow = t.closest('.prow');
@@ -1938,7 +2013,7 @@ document.addEventListener('input', function(ev){
       if (pick){
         setAnswer(s, qid, pick.word);
         inp.value = pick.word;
-        if (Sound.on) Sound.say(pick.word);
+        if (Sound.on) Sound.word(pick.no, pick.word);
         renderTray(s);
         return;
       }
@@ -2000,7 +2075,10 @@ function syncSoundButtons(){
 function toggleSound(){
   Sound.on = !Sound.on;
   store.set(KEY.sound, Sound.on ? '1' : '0');
-  if (!Sound.on && Sound.supported()){ try { window.speechSynthesis.cancel(); } catch(e){} }
+  if (!Sound.on){
+    try { const a = Sound.audio(); if (a) a.pause(); } catch(e){}
+    if (Sound.supported()){ try { window.speechSynthesis.cancel(); } catch(e){} }
+  }
   syncSoundButtons();
   toast(Sound.on ? '소리 켜짐 · 누르면 발음이 나와요' : '소리 꺼짐');
 }
