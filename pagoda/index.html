@@ -676,6 +676,21 @@ function readJSON(key, fallback){
 const Sound = {
   on: true,
   voice: null,
+  unlocked: false,
+  _lastUtterance: null,
+  _timer: null,
+  unlockAudio(){
+    if (this.unlocked) return;
+    this.unlocked = true;
+    try {
+      const a = new Audio();
+      a.setAttribute('playsinline', '');
+      a.preload = 'auto';
+      a.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQAAAAA=';
+      const p = a.play();
+      if (p && p.catch) p.catch(function(){});
+    } catch(e){}
+  },
   supported(){
     return typeof window !== 'undefined'
       && !!window.speechSynthesis
@@ -689,39 +704,43 @@ const Sound = {
       return vs.find(v => /^en[-_]US/i.test(v.lang || '')) || vs.find(v => /^en/i.test(v.lang || '')) || null;
     } catch(e){ return null; }
   },
+  _speakNow(text, opts){
+    const ss = window.speechSynthesis;
+    try { if (ss.paused && typeof ss.resume === 'function') ss.resume(); } catch(e){}
+    const u = new window.SpeechSynthesisUtterance(String(text));
+    u.lang = 'en-US';
+    u.rate = (opts && opts.rate) || 0.9;
+    u.pitch = 1;
+    u.volume = 1;
+    if (!this.voice) this.voice = this.pickVoice();
+    if (this.voice) { try { u.voice = this.voice; } catch(e){} }
+    this._lastUtterance = u;
+    ss.speak(u);
+  },
   say(text, opts){
     if (!this.on || !text) return;
+    this.unlockAudio();
     if (!this.supported()) return;
     try {
-      window.speechSynthesis.cancel();
-      const u = new window.SpeechSynthesisUtterance(String(text));
-      u.lang = 'en-US';
-      u.rate = (opts && opts.rate) || 0.9;
-      u.pitch = 1;
-      u.volume = 1;
-      if (!this.voice) this.voice = this.pickVoice();
-      if (this.voice) { try { u.voice = this.voice; } catch(e){} }
-      window.speechSynthesis.speak(u);
+      const ss = window.speechSynthesis;
+      if (this._timer) { clearTimeout(this._timer); this._timer = null; }
+      const busy = !!(ss.speaking || ss.pending);
+      if (busy) {
+        ss.cancel();
+        const self = this;
+        this._timer = setTimeout(function(){
+          self._timer = null;
+          try { self._speakNow(text, opts); } catch(e){}
+        }, 45);
+      } else {
+        this._speakNow(text, opts);
+      }
     } catch(e){ /* 미지원/실패는 조용히 무시 */ }
   },
   sayParts(parts, opts){
-    if (!this.on) return;
-    if (!this.supported()) return;
-    try {
-      const list = (parts || []).filter(p => p !== undefined && p !== null);
-      if (!list.length) return;
-      window.speechSynthesis.cancel();
-      if (!this.voice) this.voice = this.pickVoice();
-      list.forEach(part => {
-        if (!String(part).trim()) return;
-        const u = new window.SpeechSynthesisUtterance(String(part));
-        u.lang = 'en-US';
-        u.rate = (opts && opts.rate) || 0.9;
-        u.pitch = 1;
-        if (this.voice) { try { u.voice = this.voice; } catch(e){} }
-        window.speechSynthesis.speak(u);
-      });
-    } catch(e){}
+    const text = (parts || []).filter(p => p !== undefined && p !== null && String(p).trim()).join(' ');
+    if (!text) return;
+    this.say(text, opts);
   }
 };
 
