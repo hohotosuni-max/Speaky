@@ -38,7 +38,7 @@
     topicIndex: 0,
     phraseIndex: 0,
     speed: 1,
-    stars: { adult: 0, kid: 0 },
+    stars: { adult: 0, kid: 0, jayden: 0 },
     done: {},
     drill: { listening: false, playing: false, processing: false, handled: false },
     rp: {
@@ -82,9 +82,10 @@
       if (p.stars) {
         state.stars.adult = p.stars.adult || 0;
         state.stars.kid = p.stars.kid || 0;
+        state.stars.jayden = p.stars.jayden || 0;
       }
       state.done = p.done || {};
-      if (p.mode === 'kid' || p.mode === 'adult') state.mode = p.mode;
+      if (p.mode === 'kid' || p.mode === 'adult' || p.mode === 'jayden') state.mode = p.mode;
     } catch (e) {}
   }
 
@@ -149,7 +150,7 @@
 
   /* ── 모드 / 탭 ─────────────────────────────────── */
   function setMode(mode) {
-    if (mode !== 'adult' && mode !== 'kid') return;
+    if (mode !== 'adult' && mode !== 'kid' && mode !== 'jayden') return;
     if (state.mode === mode) {
       updateModeUI();
       return;
@@ -179,14 +180,18 @@
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     var d = data();
+    var isKid = state.mode === 'kid';
+    var isJayden = state.mode === 'jayden';
     $('drillEyebrow').textContent = '오늘의 회화 · ' + d.label;
     $('rpEyebrow').textContent = 'AI 롤플레이 · ' + d.label;
-    $('drillTitle').textContent = state.mode === 'kid' ? '오늘은 무슨 이야기 할까?' : '상황을 골라요';
-    $('roleplayHeading').textContent = state.mode === 'kid' ? '어떤 이야기를 나눠 볼까?' : '상황을 골라 대화해요';
-    $('rpDesc').textContent = state.mode === 'kid'
-      ? 'AI 친구와 생각을 주고받고, 내 문장은 더 세련되고 논리적인 표현으로 다듬어 줘요.'
-      : 'AI 튜터와 실제 상황처럼 대화하고, 내 문장은 바로 교정받아요.';
-    $('chatInput').placeholder = state.mode === 'kid' ? '영어로 네 생각을 말해 봐' : '영어로 답해 보세요';
+    $('drillTitle').textContent = isJayden ? '오늘은 어떤 말 할까?' : (isKid ? '오늘은 무슨 이야기 할까?' : '상황을 골라요');
+    $('roleplayHeading').textContent = isJayden ? '쉬운 말로 같이 이야기해요' : (isKid ? '어떤 이야기를 나눠 볼까?' : '상황을 골라 대화해요');
+    $('rpDesc').textContent = isJayden
+      ? 'AI 친구와 짧고 쉬운 문장으로 이야기해요. 내 말은 더 자연스럽게 다듬어 줘요.'
+      : (isKid
+        ? 'AI 친구와 생각을 주고받고, 내 문장은 더 세련되고 논리적인 표현으로 다듬어 줘요.'
+        : 'AI 튜터와 실제 상황처럼 대화하고, 내 문장은 바로 교정받아요.');
+    $('chatInput').placeholder = isJayden ? '영어로 짧게 말해 봐' : (isKid ? '영어로 네 생각을 말해 봐' : '영어로 답해 보세요');
     $('composeNote').textContent = micHintText();
     $('starCount').innerHTML = '⭐ <b>' + (state.stars[state.mode] || 0) + '</b>';
     updateMeter();
@@ -194,9 +199,11 @@
 
   function micHintText() {
     if (SPEECH.recognitionAvailable()) {
-      return state.mode === 'kid'
-        ? '마이크를 누르고 또박또박 말해 봐!'
-        : '마이크를 누르고 말하면 자동으로 인식돼요.';
+      return state.mode === 'jayden'
+        ? '마이크를 누르고 천천히 말해 봐!'
+        : (state.mode === 'kid'
+          ? '마이크를 누르고 또박또박 말해 봐!'
+          : '마이크를 누르고 말하면 자동으로 인식돼요.');
     }
     if (AI.isLive() && SPEECH.recordingAvailable()) {
       return '마이크로 녹음하면 AI가 받아 적어요.';
@@ -209,6 +216,11 @@
     if (SPEECH.isRecording()) SPEECH.cancelRecording();
     state.drill.recordMode = false;
     state.rp.recording = false;
+    if (state.drill.listening) { SPEECH.stopRecognition(); setListening(false); }
+    if (state.rp.listening) { SPEECH.stopRecognition(); setChatListening(false); }
+    state.drill.handled = false;
+    state.drill.processing = false;
+    recognitionFailed = false;
     document.body.setAttribute('data-tab', state.tab);
     qsa('[data-tab-btn]').forEach(function (btn) {
       var on = btn.getAttribute('data-tab-btn') === state.tab;
@@ -265,9 +277,11 @@
     renderSpeed();
     renderNav();
     resetDrillResult();
-    $('micLabel').textContent = state.mode === 'kid'
-      ? '마이크를 누르고 따라 말해 봐!'
-      : '마이크를 누르고 따라 말해보세요';
+    $('micLabel').textContent = state.mode === 'jayden'
+      ? '마이크를 누르고 천천히 따라 말해 봐!'
+      : (state.mode === 'kid'
+        ? '마이크를 누르고 따라 말해 봐!'
+        : '마이크를 누르고 따라 말해보세요');
     $('micLabel').classList.remove('live');
   }
 
@@ -347,9 +361,19 @@
     if (SPEECH.isRecording()) SPEECH.cancelRecording();
     state.drill.playing = false;
     state.drill.listening = false;
+    state.drill.recordMode = false;
+    state.drill.processing = false;
+    state.drill.handled = false;
+    state.rp.listening = false;
+    state.rp.recording = false;
+    recognitionFailed = false;
     $('micBtn').classList.remove('is-playing', 'is-listening');
     $('wave').classList.remove('is-on');
     $('chatMicBtn').classList.remove('is-listening');
+  }
+
+  function defaultSpeakRate() {
+    return state.mode === 'jayden' ? data().defaultSpeed : 1;
   }
 
   function speakText(text, opts) {
@@ -436,13 +460,15 @@
 
   function startDrillRecognition() {
     clearResult();
+    recognitionFailed = false;
+    state.drill.processing = false;
+    state.drill.handled = false;
     setListening(true);
     $('micLabel').textContent = '듣고 있어요… 문장을 말해 보세요';
-    state.drill.handled = false;
     var session = drillSession;
     var interimText = '';
 
-    SPEECH.startRecognition({
+    var handle = SPEECH.startRecognition({
       lang: 'en-US',
       onInterim: function (interim, finalText) {
         if (session !== drillSession) return;
@@ -457,7 +483,8 @@
       onEnd: function (finalText) {
         if (session !== drillSession) return;
         setListening(false);
-        if (state.drill.handled) return;
+        state.drill.processing = false;
+        if (state.drill.handled) { recognitionFailed = false; return; }
         state.drill.handled = true;
         var heard = String(finalText || interimText || '').trim();
         if (heard) {
@@ -469,8 +496,17 @@
           $('micLabel').classList.remove('live');
           if (needsStandaloneMicHint()) showStandaloneMicHint();
         }
+        recognitionFailed = false;
       }
     });
+    if (!handle) {
+      recognitionFailed = false;
+      state.drill.processing = false;
+      state.drill.handled = true;
+      setListening(false);
+      $('micLabel').textContent = '마이크를 시작하지 못했어요. 다시 눌러 주세요.';
+      $('micLabel').classList.remove('live');
+    }
   }
 
   function handleRecognitionError(code) {
@@ -498,14 +534,21 @@
     if (!state.drill.listening) return;
     SPEECH.stopRecognition();
     setListening(false);
+    state.drill.processing = false;
+    recognitionFailed = false;
   }
 
   function startDrillRecording() {
+    state.drill.handled = false;
+    state.drill.processing = false;
+    recognitionFailed = false;
     SPEECH.startRecording().then(function () {
       setListening(true);
       $('micLabel').textContent = '녹음 중… 다 말하면 마이크를 다시 눌러 주세요';
       state.drill.recordMode = true;
     }).catch(function () {
+      state.drill.recordMode = false;
+      setListening(false);
       showTypeInput('마이크 권한을 허용해 주세요.');
     });
   }
@@ -515,6 +558,7 @@
     setListening(false);
     state.drill.recordMode = false;
     state.drill.processing = true;
+    state.drill.handled = true;
     $('micLabel').textContent = '음성을 확인하고 있어요…';
     $('micLabel').classList.add('live');
 
@@ -550,7 +594,7 @@
       saveProgress();
       updateMeter();
       renderNav();
-      toast(state.mode === 'kid' ? '⭐ 별 하나 획득! 발음 좋아!' : '⭐ 별을 하나 얻었어요!', 2000);
+      toast(state.mode === 'jayden' ? '⭐ 별 하나 획득! 잘했어!' : (state.mode === 'kid' ? '⭐ 별 하나 획득! 발음 좋아!' : '⭐ 별을 하나 얻었어요!'), 2000);
     }
     $('micLabel').textContent = result.score >= 85 ? '아주 좋아요! 한 번 더 말해 볼까요?' : '다시 들어 보고 한 번 더 말해 보세요.';
     $('micLabel').classList.remove('live');
@@ -686,7 +730,7 @@
     // 상황 카드를 누른 제스처 안에서 첫 인사를 들려줌 (iOS 자동재생 정책 대응)
     setTimeout(function () {
       if (!state.rp.scenario || state.rp.scenario.id !== sc.id) return;
-      speakText(sc.opening.en, { rate: 1 });
+      speakText(sc.opening.en, { rate: defaultSpeakRate() });
     }, 320);
   }
 
@@ -694,10 +738,14 @@
     if (!state.rp.scenario && !force) return;
     rpSession += 1;
     state.rp.recording = false;
+    state.rp.listening = false;
+    state.rp.busy = false;
+    recognitionFailed = false;
     if (SPEECH.isRecording()) SPEECH.cancelRecording();
     SPEECH.stopSpeaking();
     SPEECH.stopAudio();
     SPEECH.stopRecognition();
+    $('chatMicBtn').classList.remove('is-listening');
     $('rpChat').classList.add('is-hidden');
     $('rpPicker').classList.remove('is-hidden');
     state.rp = {
@@ -861,6 +909,9 @@
   function finishTurn(res, originalText) {
     removeTyping();
     setRpBusy(false);
+    state.rp.listening = false;
+    state.rp.recording = false;
+    $('chatMicBtn').classList.remove('is-listening');
 
     var reply = String(res.reply || '').trim();
     if (!reply) reply = 'Sorry, could you say that again?';
@@ -881,7 +932,7 @@
     scrollChat();
 
     if (!res.__fallback) {
-      speakText(reply, { rate: 1 });
+      speakText(reply, { rate: defaultSpeakRate() });
     }
 
     if (res.done) {
@@ -908,6 +959,7 @@
       return;
     }
 
+    recognitionFailed = false;
     var canRecord = AI.isLive() && SPEECH.recordingAvailable();
     var canRecognize = SPEECH.recognitionAvailable();
 
@@ -933,8 +985,9 @@
   function startChatRecognition() {
     var acc = '';
     var session = rpSession;
+    recognitionFailed = false;
     setChatListening(true);
-    SPEECH.startRecognition({
+    var handle = SPEECH.startRecognition({
       lang: 'en-US',
       onInterim: function (interim, finalText) {
         if (session !== rpSession) return;
@@ -951,6 +1004,7 @@
         setChatListening(false);
         var text = (finalText || acc || '').trim();
         if (text) {
+          recognitionFailed = false;
           $('chatInput').value = text;
           toast('확인하고 보내기 버튼을 눌러 주세요.', 1800);
         } else if (recognitionFailed) {
@@ -960,26 +1014,39 @@
         } else if (needsStandaloneMicHint()) {
           showStandaloneMicHint();
         }
+        recognitionFailed = false;
       }
     });
+    if (!handle) {
+      recognitionFailed = false;
+      setChatListening(false);
+      $('chatInput').focus();
+      toast('음성 인식을 시작하지 못했어요. 텍스트로 입력해 주세요.', 2600);
+    }
   }
 
   function stopChatListening() {
     SPEECH.stopRecognition();
     setChatListening(false);
+    state.rp.recording = false;
+    recognitionFailed = false;
   }
 
   function startChatRecording() {
+    recognitionFailed = false;
     SPEECH.startRecording().then(function () {
       setChatListening(true);
       state.rp.recording = true;
     }).catch(function () {
+      state.rp.recording = false;
+      setChatListening(false);
       toast('마이크 권한을 허용해 주세요.', 2600);
     });
   }
 
   function finishChatRecording() {
     var session = rpSession;
+    state.rp.recording = false;
     setChatListening(false);
     $('composeNote').textContent = '음성을 확인하고 있어요…';
     SPEECH.stopRecording().then(function (rec) {
@@ -1071,11 +1138,13 @@
     });
 
     $('voiceTestBtn').addEventListener('click', function () {
-      var sample = state.mode === 'kid'
-        ? "Hey! Want to hear about the book I just finished? I have so many thoughts about the ending."
-        : 'Hi there! This is how I sound. Ready to practice?';
+      var sample = state.mode === 'jayden'
+        ? 'Hi! I like apples. Can we play together?'
+        : (state.mode === 'kid'
+          ? "Hey! Want to hear about the book I just finished? I have so many thoughts about the ending."
+          : 'Hi there! This is how I sound. Ready to practice?');
       if (speakStore.length > 200) speakStore = [];
-      SPEECH.speak(sample, { rate: 1 });
+      SPEECH.speak(sample, { rate: state.mode === 'jayden' ? 0.85 : 1 });
       $('voiceStatus').textContent = SPEECH.voiceCount
         ? '영어 목소리 ' + SPEECH.voiceCount + '개를 찾았어요. (선택: ' + (SPEECH.voiceName() || '기본') + ')'
         : '이 브라우저에서 목소리 목록을 아직 불러오지 못했어요. 재생해 보세요.';
@@ -1083,7 +1152,7 @@
 
     $('resetBtn').addEventListener('click', function () {
       if (!window.confirm('학습 기록(별 · 완료 표시)을 지울까요?')) return;
-      state.stars = { adult: 0, kid: 0 };
+      state.stars = { adult: 0, kid: 0, jayden: 0 };
       state.done = {};
       saveProgress();
       updateMeter();
@@ -1178,7 +1247,9 @@
 
     $('nextBtn').addEventListener('click', function () {
       if (state.phraseIndex >= topic().phrases.length - 1) {
-        toast(state.mode === 'kid' ? '이 이야기 문장은 다 했어! 다른 이야기도 골라 봐!' : '이 상황의 문장을 모두 연습했어요!');
+        toast(state.mode === 'jayden'
+          ? '이 이야기 문장을 다 했어! 다른 이야기도 골라 봐!'
+          : (state.mode === 'kid' ? '이 이야기 문장은 다 했어! 다른 이야기도 골라 봐!' : '이 상황의 문장을 모두 연습했어요!'));
         return;
       }
       state.phraseIndex += 1;
@@ -1226,7 +1297,7 @@
         var text = speakStore[id];
         if (text) {
           SPEECH.stopSpeaking();
-          speakText(text, { rate: 1 });
+          speakText(text, { rate: defaultSpeakRate() });
         }
         return;
       }
@@ -1235,7 +1306,7 @@
         var sentence = tryBtn.getAttribute('data-try');
         if (sentence) {
           SPEECH.stopSpeaking();
-          speakText(sentence, { rate: 1 });
+          speakText(sentence, { rate: defaultSpeakRate() });
         }
         return;
       }
@@ -1262,8 +1333,7 @@
     loadProgress();
     AI.load();
 
-    if (state.mode === 'kid') state.speed = DATA.kid.defaultSpeed;
-    else state.speed = DATA.adult.defaultSpeed;
+    state.speed = data().defaultSpeed;
 
     updateModeUI();
     renderTopics();

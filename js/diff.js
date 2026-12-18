@@ -257,19 +257,21 @@
    * 롤플레이용 교정
    * @param {string} text 사용자 발화
    * @param {object} coach {better, note}
-   * @param {string} mode adult|kid
+   * @param {string} mode adult|kid|jayden
    * @param {string[]} hints 이번 턴 추천 표현
    */
   function correct(text, coach, mode, hints) {
     var clean = cleanText(text);
     var kid = mode === 'kid';
+    var jayden = mode === 'jayden';
+    var young = kid || jayden;
 
     // 한글 입력 → 영어로 유도
     if (/[가-힣]/.test(clean)) {
       return {
         kind: 'retry',
         better: (hints && hints[0]) || "Let's try in English!",
-        note: kid ? '영어로 말해 볼까? 힌트를 보면 바로 말할 수 있어.' : '영어로 말해볼까요? 힌트를 눌러 문장을 확인해 보세요.',
+        note: jayden ? '영어로 짧게 말해 볼까? 힌트를 눌러 봐.' : (kid ? '영어로 말해 볼까? 힌트를 보면 바로 말할 수 있어.' : '영어로 말해볼까요? 힌트를 눌러 문장을 확인해 보세요.'),
         label: '영어로 말하기'
       };
     }
@@ -278,7 +280,7 @@
       return {
         kind: 'perfect',
         better: (hints && hints[0]) || '',
-        note: kid ? '한 문장만 더 말해 볼까?' : '한마디만 더 해볼까요?',
+        note: jayden ? '한 문장만 더 말해 볼까?' : (kid ? '한 문장만 더 말해 볼까?' : '한마디만 더 해볼까요?'),
         label: '다시 말하기'
       };
     }
@@ -291,7 +293,8 @@
     RULES.forEach(function (rule) {
       // 아이 모드(바이링구어)는 이미 아는 기초 규칙(축약·철자·관사·복수형)으로
       // 가르치지 않고, 뜻과 논리를 다듬는 교정에 집중합니다.
-      if (kid && rule.basic) return;
+      // 6세 Jayden 모드도 쉬운 말하기 흐름을 깨지 않도록 기본 규칙은 건너뜁니다.
+      if (young && rule.basic) return;
       var before = working;
       working = working.replace(rule.re, rule.to);
       if (before !== working && !seen[rule.label]) {
@@ -307,7 +310,7 @@
     // 요청인데 please가 없으면 추가 (성인 모드)
     var isRequest = /^(can|could|would|will|may|i'?d like|i want|give me|where|what time|how much)\b/i.test(working);
     var hasPlease = /\bplease\b/i.test(working);
-    if (!kid && isRequest && !hasPlease && working.split(' ').length >= 2 && !/\?$/.test(working)) {
+    if (!young && isRequest && !hasPlease && working.split(' ').length >= 2 && !/\?$/.test(working)) {
       working = working.replace(/[.!]*$/, '') + ', please';
       if (!seen['공손한 표현']) {
         seen['공손한 표현'] = true;
@@ -327,15 +330,15 @@
       return {
         kind: 'upgrade',
         better: coach.better,
-        note: coach.note || (kid ? '이렇게 말하면 훨씬 세련돼 보여.' : '이렇게 말하면 더 자연스러워요.'),
-        label: '더 자연스럽게'
+        note: coach.note || (kid ? '이렇게 말하면 훨씬 세련돼 보여.' : (jayden ? '이렇게 말해도 좋아! 같이 따라 말해 보자.' : '이렇게 말하면 더 자연스러워요.')),
+        label: jayden ? '이렇게 말해요' : '더 자연스럽게'
       };
     }
 
     return {
       kind: 'perfect',
       better: better,
-      note: kid ? '완벽해! 원어민처럼 자연스러워. 이제 이유도 한 문장 더 붙여 볼까? 🌟' : '완벽해요. 그대로 써도 자연스러운 문장이에요.',
+      note: jayden ? '완벽해! 아주 잘했어! 🌟' : (kid ? '완벽해! 원어민처럼 자연스러워. 이제 이유도 한 문장 더 붙여 볼까? 🌟' : '완벽해요. 그대로 써도 자연스러운 문장이에요.'),
       label: '좋아요'
     };
   }

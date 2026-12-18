@@ -166,7 +166,13 @@
 
   function stopAudio() {
     if (!player) return;
-    try { player.pause(); player.currentTime = 0; } catch (e) {}
+    try {
+      player.onended = null;
+      player.onerror = null;
+      player.pause();
+      player.removeAttribute('src');
+      player.load();
+    } catch (e) {}
   }
 
   function playBlob(blob, opts) {
@@ -190,10 +196,14 @@
        마이크 권한/제스처 토큰이 유지되므로 시작 지연을 두지 않습니다.
      · iOS Safari에서 continuous=true는 두 번째 시도부터 무응답/조기 종료되는
        WebKit 버그가 있어 iOS에서는 continuous=false로 안정화합니다.
-     · SILENCE: continuous=true 환경에서 말이 잡힌 뒤 이만큼 조용하면 자동 마무리. */
+     · SILENCE: continuous=true 환경에서 말이 잡힌 뒤 이만큼 조용하면 자동 마무리.
+     · RETRY: 첫 시도가 실패하거나 800ms 안에 빈 결과로 끝나면 300ms 뒤 한 번만
+       새 SpeechRecognition 인스턴스로 자동 재시도합니다(무한 루프 방지). */
   var RECOGNITION_SILENCE_MS = 2200;
-  var RECOGNITION_START_TIMEOUT_MS = 2500;
+  var RECOGNITION_START_TIMEOUT_MS = 4500;
   var RECOGNITION_STOP_TIMEOUT_MS = 1200;
+  var RECOGNITION_RETRY_DELAY_MS = 300;
+  var RECOGNITION_EARLY_END_MS = 800;
 
   var isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -214,166 +224,258 @@
     try { stopSpeaking(); } catch (e) {}
     try { stopAudio(); } catch (e) {}
 
-    var rec;
-    try { rec = new Ctor(); } catch (e) {
-      if (opts.onError) opts.onError('initialization-failed');
-      return null;
-    }
-
-    rec.lang = opts.lang || 'en-US';
-    rec.interimResults = true;
-    rec.maxAlternatives = 1;
-
-    // 데스크톱/안드로이드에서는 긴 문장을 위해 continuous=true를 시도하고,
-    // iOS Safari에서는 continuous=true가 간헐 먹통을 일으켜 false를 사용합니다.
-    var continuousOk = false;
-    if (!isIOS) {
-      try {
-        rec.continuous = true;
-        continuousOk = rec.continuous === true;
-      } catch (e) { continuousOk = false; }
-    }
-    if (!continuousOk) {
-      try { rec.continuous = false; } catch (e2) {}
-    }
-
-    var finalText = '';      // 확정된 조각 (매 onresult마다 0부터 재조합)
-    var interimText = '';    // 아직 확정되지 않은 조각
-    var lastHeard = '';      // 지금까지 들린 최신 전체 텍스트 (iOS 안전망)
-    var finished = false;
-    var started = false;
-    var stopRequested = false;
-    var startWatchdog = null;
-    var stopWatchdog = null;
-    var silenceTimer = null;
-
     var handle = {};
+    var stoppedByUser = false;
+    var completed = false;
+    var retryTimer = null;
+    var currentAttempt = null;
+    var outerHeard = '';
 
-    function clearWatchdogs() {
-      if (startWatchdog) { clearTimeout(startWatchdog); startWatchdog = null; }
-      if (stopWatchdog) { clearTimeout(stopWatchdog); stopWatchdog = null; }
+    function clearRetry() {
+      if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
     }
 
-    function clearSilence() {
-      if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
-    }
-
-    function finish(reason, silent) {
-      if (finished) return;
-      finished = true;
-      clearWatchdogs();
-      clearSilence();
+    function releaseHandle() {
       if (activeRecognition === handle) activeRecognition = null;
-      if (silent) return;
-      // iOS는 final 결과를 못 주거나 onend 시점에 비어 있는 경우가 있어
-      // 마지막으로 들린 텍스트(lastHeard = 확정 + 미확정 전체)를 버리지 않고 넘깁니다.
-      var text = String(lastHeard || finalText || '').replace(/\s+/g, ' ').trim();
+    }
+
+    function deliverEnd(text, reason) {
+      if (completed) return;
+      completed = true;
+      releaseHandle();
       if (opts.onEnd) opts.onEnd(text, reason || 'end');
     }
 
-    function requestStop(reason) {
-      if (finished || stopRequested) return;
-      stopRequested = true;
-      clearSilence();
-      stopWatchdog = setTimeout(function () {
-        stopWatchdog = null;
-        try { rec.abort(); } catch (e) {}
-        finish(reason || 'stop-timeout');
-      }, RECOGNITION_STOP_TIMEOUT_MS);
+    function scheduleRetry() {
+      if (stoppedByUser || completed || retryTimer) return;
+      retryTimer = setTimeout(function () {
+        retryTimer = null;
+        if (stoppedByUser || completed) return;
+        runAttempt(true);
+      }, RECOGNITION_RETRY_DELAY_MS);
+    }
+
+    function runAttempt(isRetry) {
+      if (stoppedByUser || completed) return;
+      var rec;
       try {
-        rec.stop();
+        rec = new Ctor();
       } catch (e) {
-        try { rec.abort(); } catch (e2) {}
-        finish(reason || 'stop-failed');
-      }
-    }
-
-    // 말이 잡힌 뒤 조용해지면 자동 완료 (발화가 이어지면 타이머 리셋)
-    function armSilence() {
-      clearSilence();
-      silenceTimer = setTimeout(function () {
-        silenceTimer = null;
-        if (finished) return;
-        requestStop('silence');
-      }, RECOGNITION_SILENCE_MS);
-    }
-
-    rec.onstart = function () {
-      started = true;
-      if (startWatchdog) { clearTimeout(startWatchdog); startWatchdog = null; }
-      if (opts.onStart) opts.onStart();
-    };
-
-    rec.onresult = function (event) {
-      // iOS Safari는 resultIndex를 잘못 주는(중복·누락) 경우가 있어
-      // 매번 0부터 전체를 다시 조립합니다.
-      var results = (event && event.results) || [];
-      var finals = [];
-      var interims = [];
-      for (var i = 0; i < results.length; i++) {
-        var res = results[i];
-        if (!res || !res[0]) continue;
-        var t = String(res[0].transcript || '').replace(/\s+/g, ' ').trim();
-        if (!t) continue;
-        if (res.isFinal) finals.push(t);
-        else interims.push(t);
-      }
-      finalText = finals.join(' ').trim();
-      interimText = interims.join(' ').trim();
-
-      var heard = (finalText + ' ' + interimText).replace(/\s+/g, ' ').trim();
-      if (heard) {
-        if (startWatchdog) { clearTimeout(startWatchdog); startWatchdog = null; }
-        lastHeard = heard;
-        armSilence();
-      }
-
-      if (opts.onInterim) opts.onInterim(interimText, finalText);
-    };
-
-    rec.onerror = function (event) {
-      var code = (event && event.error) || 'error';
-      clearWatchdogs();
-      clearSilence();
-      // no-speech / aborted 는 흐름상 정상 종료로 처리 (들린 텍스트는 살림)
-      if (code === 'no-speech' || code === 'aborted') {
-        finish(code);
+        if (opts.onError) opts.onError('initialization-failed');
+        deliverEnd('', 'initialization-failed');
         return;
       }
-      if (opts.onError) opts.onError(code);
-      finish(code);
-    };
 
-    rec.onend = function () { finish('end'); };
+      rec.lang = opts.lang || 'en-US';
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
 
-    handle.stop = function () {
-      requestStop('manual');
-    };
-    handle.abort = function () {
-      clearWatchdogs();
-      clearSilence();
-      stopRequested = true;
-      try { rec.abort(); } catch (e) {}
-      finish('aborted', true);
-    };
-    activeRecognition = handle;
+      // 데스크톱/안드로이드에서는 긴 문장을 위해 continuous=true를 시도하고,
+      // iOS Safari에서는 continuous=true가 간헐 먹통을 일으켜 false를 사용합니다.
+      var continuousOk = false;
+      if (!isIOS) {
+        try {
+          rec.continuous = true;
+          continuousOk = rec.continuous === true;
+        } catch (e) { continuousOk = false; }
+      }
+      if (!continuousOk) {
+        try { rec.continuous = false; } catch (e2) {}
+      }
 
-    startWatchdog = setTimeout(function () {
-      startWatchdog = null;
-      if (finished || started) return;
-      try { rec.abort(); } catch (e) {}
-      if (opts.onError) opts.onError('start-timeout');
-      finish('start-timeout');
-    }, RECOGNITION_START_TIMEOUT_MS);
+      var finalText = '';      // 확정된 조각 (매 onresult마다 0부터 재조합)
+      var interimText = '';    // 아직 확정되지 않은 조각
+      var lastHeard = '';      // 지금까지 들린 최신 전체 텍스트 (iOS 안전망)
+      var finished = false;
+      var started = false;
+      var stopRequested = false;
+      var startWatchdog = null;
+      var stopWatchdog = null;
+      var silenceTimer = null;
+      var attemptStartedAt = Date.now();
 
-    try {
-      rec.start();
-    } catch (err) {
-      clearWatchdogs();
-      if (opts.onError) opts.onError('start-failed');
-      finish('start-failed');
+      function clearWatchdogs() {
+        if (startWatchdog) { clearTimeout(startWatchdog); startWatchdog = null; }
+        if (stopWatchdog) { clearTimeout(stopWatchdog); stopWatchdog = null; }
+      }
+
+      function clearSilence() {
+        if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
+      }
+
+      function finish(reason, silent, retryable) {
+        if (finished) return;
+        finished = true;
+        clearWatchdogs();
+        clearSilence();
+        // 이전 인스턴스의 잔여 네이티브 이벤트가 다음 시도를 방해하지 않게 완전히 해제
+        try {
+          rec.onstart = null;
+          rec.onresult = null;
+          rec.onerror = null;
+          rec.onend = null;
+        } catch (e) {}
+        if (currentAttempt === attempt) currentAttempt = null;
+        if (silent) {
+          if (activeRecognition === handle) activeRecognition = null;
+          completed = true;
+          return;
+        }
+        if (retryable && !isRetry && !stoppedByUser && !stopRequested) {
+          scheduleRetry();
+          return;
+        }
+        // iOS는 final 결과를 못 주거나 onend 시점에 비어 있는 경우가 있어
+        // 마지막으로 들린 텍스트(lastHeard = 확정 + 미확정 전체)를 버리지 않고 넘깁니다.
+        var text = String(outerHeard || lastHeard || finalText || '').replace(/\s+/g, ' ').trim();
+        deliverEnd(text, reason || 'end');
+      }
+
+      function requestStop(reason) {
+        if (finished || stopRequested) return;
+        stopRequested = true;
+        clearSilence();
+        stopWatchdog = setTimeout(function () {
+          stopWatchdog = null;
+          try { rec.abort(); } catch (e) {}
+          finish(reason || 'stop-timeout');
+        }, RECOGNITION_STOP_TIMEOUT_MS);
+        try {
+          rec.stop();
+        } catch (e) {
+          try { rec.abort(); } catch (e2) {}
+          finish(reason || 'stop-failed');
+        }
+      }
+
+      // 말이 잡힌 뒤 조용해지면 자동 완료 (발화가 이어지면 타이머 리셋)
+      function armSilence() {
+        clearSilence();
+        silenceTimer = setTimeout(function () {
+          silenceTimer = null;
+          if (finished) return;
+          requestStop('silence');
+        }, RECOGNITION_SILENCE_MS);
+      }
+
+      var attempt = {
+        stop: function () { requestStop('manual'); },
+        abort: function () {
+          stopRequested = true;
+          clearWatchdogs();
+          clearSilence();
+          try { rec.abort(); } catch (e) {}
+          finish('aborted', true);
+        }
+      };
+      currentAttempt = attempt;
+
+      rec.onstart = function () {
+        started = true;
+        if (startWatchdog) { clearTimeout(startWatchdog); startWatchdog = null; }
+        if (opts.onStart) opts.onStart();
+      };
+
+      rec.onresult = function (event) {
+        // iOS Safari는 resultIndex를 잘못 주는(중복·누락) 경우가 있어
+        // 매번 0부터 전체를 다시 조립합니다.
+        var results = (event && event.results) || [];
+        var finals = [];
+        var interims = [];
+        for (var i = 0; i < results.length; i++) {
+          var res = results[i];
+          if (!res || !res[0]) continue;
+          var t = String(res[0].transcript || '').replace(/\s+/g, ' ').trim();
+          if (!t) continue;
+          if (res.isFinal) finals.push(t);
+          else interims.push(t);
+        }
+        finalText = finals.join(' ').trim();
+        interimText = interims.join(' ').trim();
+
+        var heard = (finalText + ' ' + interimText).replace(/\s+/g, ' ').trim();
+        if (heard) {
+          if (startWatchdog) { clearTimeout(startWatchdog); startWatchdog = null; }
+          lastHeard = heard;
+          outerHeard = heard;
+          armSilence();
+        }
+
+        if (opts.onInterim) opts.onInterim(interimText, finalText);
+      };
+
+      rec.onerror = function (event) {
+        var code = (event && event.error) || 'error';
+        clearWatchdogs();
+        clearSilence();
+        var canRetry = (code === 'start-failed' || code === 'audio-capture' || code === 'aborted') &&
+          !isRetry && !stoppedByUser && !stopRequested;
+        if (canRetry) {
+          finish(code, false, true);
+          return;
+        }
+        // no-speech / aborted 는 흐름상 정상 종료로 처리 (들린 텍스트는 살림)
+        if (code === 'no-speech' || code === 'aborted') {
+          finish(code);
+          return;
+        }
+        if (opts.onError) opts.onError(code);
+        finish(code);
+      };
+
+      rec.onend = function () {
+        var elapsed = Date.now() - attemptStartedAt;
+        var empty = !lastHeard && !finalText;
+        var canRetry = empty && elapsed <= RECOGNITION_EARLY_END_MS &&
+          !isRetry && !stoppedByUser && !stopRequested;
+        finish('end', false, canRetry);
+      };
+
+      startWatchdog = setTimeout(function () {
+        startWatchdog = null;
+        if (finished || started) return;
+        try { rec.abort(); } catch (e) {}
+        if (opts.onError) opts.onError('start-timeout');
+        finish('start-timeout');
+      }, RECOGNITION_START_TIMEOUT_MS);
+
+      try {
+        rec.start();
+      } catch (err) {
+        clearWatchdogs();
+        clearSilence();
+        if (!isRetry && !stoppedByUser && !stopRequested) {
+          finish('start-failed', false, true);
+        } else {
+          if (opts.onError) opts.onError('start-failed');
+          finish('start-failed');
+        }
+      }
     }
 
+    handle.stop = function () {
+      stoppedByUser = true;
+      clearRetry();
+      if (currentAttempt) {
+        currentAttempt.stop();
+      } else {
+        completed = true;
+        releaseHandle();
+      }
+    };
+    handle.abort = function () {
+      stoppedByUser = true;
+      clearRetry();
+      if (currentAttempt) {
+        currentAttempt.abort();
+      } else {
+        completed = true;
+        releaseHandle();
+      }
+    };
+
+    activeRecognition = handle;
+    runAttempt(false);
     return handle;
   }
 

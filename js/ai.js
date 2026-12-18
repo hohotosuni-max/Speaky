@@ -108,10 +108,13 @@
   /* ── 프롬프트 ───────────────────────────────────── */
   function systemPrompt(mode, scenario) {
     var kid = mode === 'kid';
+    var jayden = mode === 'jayden';
     var tutor = (scenario && scenario.tutor) || {};
     var level = kid
       ? 'a 9-year-old Korean bilingual child in second grade who already speaks English fluently at a near-native level'
-      : 'a Korean adult who wants practical, natural conversational English';
+      : (jayden
+        ? 'a 6-year-old Korean child who is just starting to speak English at an AR 1.3 beginner level'
+        : 'a Korean adult who wants practical, natural conversational English');
 
     return [
       'You are role-playing "' + (tutor.name || 'the tutor') + '" in an English speaking lesson.',
@@ -126,7 +129,14 @@
             'Almost always push the thinking forward with a real follow-up question (why, how come, what would you do, can you give me an example).',
             'Their grammar is already good, so do not praise every sentence; react to the idea first, then nudge them to say it more precisely.'
           ].join(' ')
-        : 'Use natural everyday English. Keep your reply to 1-2 short sentences, and usually end with one simple question.',
+        : (jayden
+          ? [
+              'Speak in very short, simple English at an AR 1.3 level: 4 to 7 words per sentence, one idea per sentence.',
+              'Use high-frequency sight words, simple present tense, can/want/like, and basic adjectives (big, small, happy, sad, red, blue, good, cute).',
+              'Keep your reply to 1-2 short sentences. Give warm, simple praise first, then ask one easy choice question (for example: "Do you like cats or dogs?").',
+              'No idioms, no long clauses, and no baby talk. Be warm and patient like a friendly teacher.'
+            ].join(' ')
+          : 'Use natural everyday English. Keep your reply to 1-2 short sentences, and usually end with one simple question.'),
       '',
       'Return ONLY a JSON object with this shape:',
       '{',
@@ -139,7 +149,9 @@
       'If the learner wrote in Korean, correction.better should be the English sentence they should try, and explanation should gently prompt them to speak English.',
       kid
         ? 'For the bilingual child, correction.better must be a more polished, precise and logical version of their last message - not just grammar fixes, but stronger word choice and better linking words. Keep explanation to one short friendly Korean sentence, and only correct what is worth correcting.'
-        : '',
+        : (jayden
+          ? 'For the 6-year-old beginner, correction.better must be one very simple, complete sentence of 4-7 words at AR 1.3 level. Keep explanation to one very short, warm Korean sentence. If the learner\'s answer is already understandable, use a gentle upgrade or null; do not over-correct.'
+          : ''),
       'Hints must fit the learner\'s level and the scene. Never include Korean in "reply" or "hints".'
     ].join('\n');
   }
@@ -173,10 +185,10 @@
 
     var body = {
       model: CHAT_MODEL,
-      mode: p.mode === 'kid' ? 'kid' : 'adult',
+      mode: p.mode || 'adult',
       messages: messages,
-      temperature: p.mode === 'kid' ? 0.65 : 0.7,
-      max_tokens: 420,
+      temperature: p.mode === 'kid' ? 0.65 : (p.mode === 'jayden' ? 0.6 : 0.7),
+      max_tokens: p.mode === 'jayden' ? 280 : 420,
       response_format: { type: 'json_object' }
     };
 
@@ -262,7 +274,7 @@
   /* ── 음성 합성 (TTS) ────────────────────────────── */
   function tts(text, opts) {
     opts = opts || {};
-    var voice = opts.voice || (opts.mode === 'kid' ? 'shimmer' : 'nova');
+    var voice = opts.voice || ((opts.mode === 'kid' || opts.mode === 'jayden') ? 'shimmer' : 'nova');
     var speed = Math.max(0.25, Math.min(4, opts.speed || 1));
     var input = String(text || '').trim();
     if (!input) return Promise.reject(new Error('empty-text'));

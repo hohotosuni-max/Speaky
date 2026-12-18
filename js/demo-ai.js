@@ -17,8 +17,50 @@
 
   var BARE_ANSWER = /^\s*(yes|no|yeah|yep|nope|ok|okay|sure|maybe|fine|right)\b[\s.!]*$/i;
 
+  /* 6세 Jayden 모드 튜터의 따뜻한 칭찬 */
+  var JAYDEN_PRAISES = [
+    { en: 'Great job!', ko: '잘했어!' },
+    { en: 'Nice talking!', ko: '멋지게 말했어!' },
+    { en: 'Good job!', ko: '잘했어!' },
+    { en: 'Yay, well done!', ko: '와, 정말 잘했어!' }
+  ];
+
   function norm(text) {
     return String(text || '').toLowerCase();
+  }
+
+  /*
+     6세 Jayden 모드 교정 (AR 1.3):
+     - 한 단어·짧은 답 → 같은 뜻의 아주 쉬운 완전한 문장을 부드럽게 제안
+     - 실제 오류가 있으면 그대로 교정, 나머지는 따뜻하게 칭찬
+  */
+  function jaydenCorrection(text, hints, baseCorrection) {
+    var t = String(text).trim();
+    var words = wordCount(t);
+
+    if (baseCorrection.kind === 'retry') return baseCorrection;
+
+    if (hints && hints.length && (BARE_ANSWER.test(t) || words <= 1)) {
+      return {
+        kind: 'upgrade',
+        better: hints[0],
+        note: '한 단어로도 통했어! 이렇게 한 문장으로 말해 볼까?',
+        label: '한 문장으로'
+      };
+    }
+
+    if (baseCorrection.kind === 'fix') return baseCorrection;
+
+    if (baseCorrection.kind === 'upgrade') {
+      return {
+        kind: 'perfect',
+        better: baseCorrection.better,
+        note: '잘했어! 이렇게 말해도 아주 좋아. 🌟',
+        label: '좋아요'
+      };
+    }
+
+    return baseCorrection;
   }
 
   function wordCount(text) {
@@ -96,6 +138,7 @@
     var scenario = p.scenario;
     var mode = p.mode;
     var kid = mode === 'kid';
+    var jayden = mode === 'jayden';
     var turnIndex = p.turnIndex || 0;
     var text = p.text || '';
     var steps = scenario.steps || [];
@@ -106,6 +149,7 @@
 
     var correction = window.SpeakyText.correct(text, coach, mode, hintsForUser);
     if (kid) correction = kidCorrection(String(text).trim(), hintsForUser, correction);
+    else if (jayden) correction = jaydenCorrection(String(text).trim(), hintsForUser, correction);
     if (!step) {
       return {
         reply: scenario.closing ? scenario.closing.en : 'Thanks for chatting! See you next time!',
@@ -135,8 +179,16 @@
       if (probe) replyText = replyText + ' ' + probe;
     }
 
-    // 마지막 단계에서는 상황의 맺음말까지 이어서 대화를 자연스럽게 닫아 줍니다.
     var replyKoText = say.ko;
+
+    // 6세 Jayden 모드: 짧고 쉬운 말에 따뜻한 칭찬을 곁들여 줍니다.
+    if (jayden && !last) {
+      var praise = pick(JAYDEN_PRAISES);
+      replyText = praise.en + ' ' + replyText;
+      replyKoText = praise.ko + ' ' + replyKoText;
+    }
+
+    // 마지막 단계에서는 상황의 맺음말까지 이어서 대화를 자연스럽게 닫아 줍니다.
     if (last && scenario.closing) {
       replyText = replyText + ' ' + scenario.closing.en;
       replyKoText = replyKoText + ' ' + scenario.closing.ko;
@@ -154,7 +206,7 @@
 
   /* 실제 AI처럼 보이도록 생각하는 시간 (아이 모드는 또래 친구처럼 조금 더 빠르게) */
   function thinkingDelay(mode) {
-    var base = mode === 'kid' ? 420 : 700;
+    var base = mode === 'kid' ? 420 : (mode === 'jayden' ? 480 : 700);
     return base + Math.random() * 420;
   }
 

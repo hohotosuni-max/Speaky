@@ -17,15 +17,26 @@ const BILINGUAL_KID_GUIDE = [
   'For correction, suggest a more polished, precise and logical version of the learner\'s last message - wording and linking words, not only grammar - with one short friendly Korean explanation.'
 ].join('\n');
 
-/** 아이 모드 지침이 시스템 메시지에 한 번만 들어가도록 보정합니다. */
+/** 6세 Jayden 초급 모드(AR 1.3) 지침. */
+const JAYDEN_BEGINNER_GUIDE = [
+  'Jayden mode: the learner is a 6-year-old Korean child starting English at an AR 1.3 beginner level.',
+  'Speak in very short, simple English: 4 to 7 words per sentence, one idea per sentence.',
+  'Use high-frequency sight words, simple present tense, can/want/like, and basic adjectives (big, small, happy, sad, red, blue, good, cute).',
+  'Keep replies to 1-2 short sentences with warm, simple praise and one easy choice question. No idioms or long clauses.',
+  'For correction, suggest one very simple complete sentence (4-7 words) with one short, warm Korean explanation; do not over-correct.'
+].join('\n');
+
+/** 아이/초급 모드 지침이 시스템 메시지에 한 번만 들어가도록 보정합니다. */
 function withKidGuide(messages, mode) {
-  if (mode !== 'kid') return messages;
-  const hasGuide = messages.some((m) => m.role === 'system' && m.content.includes('Kid mode:'));
+  const guide = mode === 'kid' ? BILINGUAL_KID_GUIDE : (mode === 'jayden' ? JAYDEN_BEGINNER_GUIDE : '');
+  if (!guide) return messages;
+  const marker = mode === 'kid' ? 'Kid mode:' : 'Jayden mode:';
+  const hasGuide = messages.some((m) => m.role === 'system' && m.content.includes(marker));
   if (hasGuide) return messages;
   const idx = messages.findIndex((m) => m.role === 'system');
-  if (idx === -1) return [{ role: 'system', content: BILINGUAL_KID_GUIDE }, ...messages];
+  if (idx === -1) return [{ role: 'system', content: guide }, ...messages];
   const copy = messages.slice();
-  copy[idx] = { role: 'system', content: messages[idx].content + '\n\n' + BILINGUAL_KID_GUIDE };
+  copy[idx] = { role: 'system', content: messages[idx].content + '\n\n' + guide };
   return copy;
 }
 
@@ -61,7 +72,7 @@ export default async function handler(req, res) {
       .filter((m) => m && (m.role === 'system' || m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
       .slice(-24)
       .map((m) => ({ role: m.role, content: m.content.slice(0, 4000) })),
-    body.mode === 'kid' ? 'kid' : 'adult'
+    body.mode === 'kid' ? 'kid' : (body.mode === 'jayden' ? 'jayden' : 'adult')
   );
 
   const payload = {

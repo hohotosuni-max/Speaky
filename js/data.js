@@ -1458,6 +1458,642 @@
           }
         }
       ]
+    },
+
+    /* ────────────────────────────────────────────────
+       6세 Jayden 초급 모드 (AR 1.3 · 4~7단어 기초 문장)
+       ──────────────────────────────────────────────── */
+    jayden: {
+      label: 'Jayden 6세 · 기초',
+      emoji: '🐣',
+      defaultSpeed: 0.85,
+      tutor: { name: 'Mia', emoji: '🧒' },
+      topics: [
+        {
+          id: 'animals',
+          title: 'Animal Friends',
+          emoji: '🐶',
+          subtitle: '동물 친구들 · 좋아하는 동물 말하기',
+          phrases: [
+            {
+              en: 'I like dogs and cats.',
+              ko: '나는 개와 고양이를 좋아해.',
+              tip: "I like 다음에 좋아하는 동물을 붙여요. dogs는 '도그스'처럼 끝소리를 살려요."
+            },
+            {
+              en: 'I have a big dog.',
+              ko: '나는 큰 개가 한 마리 있어.',
+              tip: "have는 '해브'. big은 '큰'이라는 뜻이에요."
+            },
+            {
+              en: 'The cat is very cute.',
+              ko: '그 고양이는 정말 귀여워.',
+              tip: "very는 '매우'. cute는 '귀여운'이에요."
+            },
+            {
+              en: 'Can you see the bird?',
+              ko: '새가 보여?',
+              tip: "Can you ~?는 '~할 수 있어?'라는 질문이에요."
+            },
+            {
+              en: 'I want a small puppy.',
+              ko: '나는 작은 강아지를 원해.',
+              tip: "want는 '원하다'. small은 '작은'이에요."
+            }
+          ]
+        },
+        {
+          id: 'snacks',
+          title: 'Yummy Snacks',
+          emoji: '🍪',
+          subtitle: '맛있는 간식 · 좋아하는 음식 말하기',
+          phrases: [
+            {
+              en: 'I want some milk, please.',
+              ko: '우유 좀 주세요.',
+              tip: "some은 '조금'. please를 끝에 붙이면 부드러워요."
+            },
+            {
+              en: 'I like apples and bananas.',
+              ko: '나는 사과와 바나나를 좋아해.',
+              tip: "apples는 '애플스', bananas는 '버내너스'처럼 발음해요."
+            },
+            {
+              en: 'This cookie is so good.',
+              ko: '이 쿠키는 정말 맛있어.',
+              tip: "so good은 '정말 맛있어'라는 뜻이에요."
+            },
+            {
+              en: 'Can I have some water?',
+              ko: '물 좀 마셔도 돼요?',
+              tip: "Can I have ~?는 '~ 주세요'를 공손하게 말하는 방법이에요."
+            },
+            {
+              en: 'I am hungry now.',
+              ko: '나는 지금 배고파.',
+              tip: "hungry는 '배고픈'. I am은 '아이 앰'으로 이어 말해요."
+            }
+          ]
+        },
+        {
+          id: 'toys',
+          title: 'Play & Toys',
+          emoji: '🧸',
+          subtitle: '놀이와 장난감 · 갖고 노는 이야기',
+          phrases: [
+            {
+              en: 'I have a red ball.',
+              ko: '나는 빨간 공이 있어.',
+              tip: "red는 '빨간', ball은 '공'이에요."
+            },
+            {
+              en: "Let's play with blocks.",
+              ko: '블록 가지고 놀자.',
+              tip: "Let's ~는 '~하자'라는 뜻이에요."
+            },
+            {
+              en: 'This doll is my favorite.',
+              ko: '이 인형은 내가 제일 좋아하는 거야.',
+              tip: "favorite은 '가장 좋아하는'이에요."
+            },
+            {
+              en: 'Can we play together?',
+              ko: '우리 같이 놀 수 있어?',
+              tip: "together는 '함께'라는 뜻이에요."
+            },
+            {
+              en: 'I like my blue car.',
+              ko: '나는 파란 자동차가 좋아.',
+              tip: "blue는 '파란', car는 '자동차'예요."
+            }
+          ]
+        },
+        {
+          id: 'myday',
+          title: 'My Day',
+          emoji: '☀️',
+          subtitle: '나의 하루 · 아침부터 저녁까지',
+          phrases: [
+            {
+              en: 'I get up in the morning.',
+              ko: '나는 아침에 일어나.',
+              tip: "get up은 '일어나다'. in the morning은 '아침에'예요."
+            },
+            {
+              en: 'I eat breakfast with Mom.',
+              ko: '나는 엄마랑 아침을 먹어.',
+              tip: "with는 '~와 함께', breakfast는 '아침 식사'예요."
+            },
+            {
+              en: 'I go to school by bus.',
+              ko: '나는 버스로 학교에 가.',
+              tip: "by bus는 '버스로'라는 뜻이에요."
+            },
+            {
+              en: 'I play outside after school.',
+              ko: '나는 방과 후에 밖에서 놀아.',
+              tip: "outside는 '밖에서', after school은 '방과 후에'예요."
+            },
+            {
+              en: 'I sleep in my bed.',
+              ko: '나는 내 침대에서 자.',
+              tip: "sleep은 '자다', bed는 '침대'예요."
+            }
+          ]
+        },
+        {
+          id: 'feelings',
+          title: 'Story & Feelings',
+          emoji: '🌈',
+          subtitle: '동화와 기분 · 오늘 기분 말하기',
+          phrases: [
+            {
+              en: 'Today I am very happy.',
+              ko: '오늘 나는 정말 행복해.',
+              tip: "happy는 '행복한'. very를 앞에 넣으면 '정말'이 돼요."
+            },
+            {
+              en: 'The story is very funny.',
+              ko: '그 이야기는 정말 재미있어.',
+              tip: "funny는 '웃긴', story는 '이야기'예요."
+            },
+            {
+              en: 'I feel a little sad.',
+              ko: '나는 조금 슬퍼.',
+              tip: "a little은 '조금', feel은 '느끼다'예요."
+            },
+            {
+              en: 'The monkey is so silly.',
+              ko: '그 원숭이는 정말 장난스러워.',
+              tip: "silly는 '엉뚱하고 장난스러운'이에요."
+            },
+            {
+              en: 'Read me a story, please.',
+              ko: '나에게 이야기책 읽어 줘.',
+              tip: "Read me ~는 '나에게 ~ 읽어 줘'예요."
+            }
+          ]
+        }
+      ],
+      scenarios: [
+        {
+          id: 'animals',
+          emoji: '🐶',
+          title: '동물 친구 이야기',
+          sub: '친구 Mia와 좋아하는 동물 말하기',
+          level: '기초 · AR 1.3',
+          tutor: { name: 'Mia', emoji: '🧒' },
+          place: 'Playground',
+          goal: '좋아하는 동물을 말하고 쉬운 질문에 답해 보세요.',
+          opening: {
+            en: 'Hi! I like animals. What animal do you like?',
+            ko: '안녕! 나는 동물을 좋아해. 너는 어떤 동물을 좋아해?'
+          },
+          steps: [
+            {
+              hints: ['I like dogs.', 'I like cats and dogs.', 'I like birds.'],
+              branches: [
+                {
+                  any: ['cat'],
+                  say: {
+                    en: 'Cats are so cute! Do you have a cat?',
+                    ko: '고양이는 정말 귀여워! 고양이가 있어?'
+                  }
+                },
+                {
+                  any: ['dog'],
+                  say: {
+                    en: 'Dogs are fun! Do you have a dog?',
+                    ko: '개는 정말 재미있어! 개가 있어?'
+                  }
+                }
+              ],
+              say: {
+                en: 'Wow, nice! Do you have a pet?',
+                ko: '와, 좋아! 반려동물이 있어?'
+              },
+              coach: {
+                better: 'I like dogs.',
+                note: "I like 다음에 좋아하는 동물을 말해요."
+              }
+            },
+            {
+              hints: ['Yes, I have a dog.', 'No, I do not have a pet.', 'I have a cat at home.'],
+              branches: [
+                {
+                  any: ['no', 'do not', 'don\'t'],
+                  say: {
+                    en: 'That is okay! What animal do you like?',
+                    ko: '괜찮아! 어떤 동물을 좋아해?'
+                  }
+                }
+              ],
+              say: {
+                en: 'That is great! Is your pet big or small?',
+                ko: '정말 좋아! 네 반려동물은 커, 아니면 작아?'
+              },
+              coach: {
+                better: 'Yes, I have a dog.',
+                note: "Yes, I have ~로 대답하면 아주 좋아요."
+              }
+            },
+            {
+              hints: ['My dog is big.', 'It is small and cute.', 'My cat is very soft.'],
+              say: {
+                en: 'Nice! What food does your pet like?',
+                ko: '좋아! 네 반려동물은 무슨 음식을 좋아해?'
+              },
+              coach: {
+                better: 'My dog is big.',
+                note: "My dog is big처럼 '내 개는 커'라고 말해요."
+              }
+            },
+            {
+              hints: ['It likes meat.', 'My cat likes fish.', 'It likes dog food.'],
+              say: {
+                en: 'Yum! Do you play with your pet every day?',
+                ko: '냠! 매일 반려동물과 놀아?'
+              },
+              coach: {
+                better: 'It likes meat.',
+                note: "It likes ~는 '그 동물은 ~을 좋아해'예요."
+              }
+            },
+            {
+              hints: ['Yes, I play every day.', 'I play with my dog.', 'We play in the park.'],
+              say: {
+                en: 'That sounds fun! You are a kind friend.',
+                ko: '재미있겠다! 너는 정말 다정한 친구야.'
+              },
+              coach: {
+                better: 'Yes, I play every day.',
+                note: "Yes, I play every day라고 자신 있게 말해 봐요."
+              }
+            }
+          ],
+          closing: {
+            en: 'Thank you for talking! Say hi to your pet for me!',
+            ko: '이야기해 줘서 고마워! 반려동물에게 안녕이라고 전해 줘!'
+          }
+        },
+        {
+          id: 'snacks',
+          emoji: '🍎',
+          title: '맛있는 간식 시간',
+          sub: '친구 Amy와 간식 이야기',
+          level: '기초 · AR 1.3',
+          tutor: { name: 'Amy', emoji: '👧' },
+          place: 'Snack Time',
+          goal: '좋아하는 간식을 말하고 무엇을 먹을지 골라 보세요.',
+          opening: {
+            en: 'Hello! I am hungry. What snack do you like?',
+            ko: '안녕! 나는 배고파. 너는 어떤 간식을 좋아해?'
+          },
+          steps: [
+            {
+              hints: ['I like cookies.', 'I like apples and bananas.', 'I like ice cream.'],
+              branches: [
+                {
+                  any: ['cookie'],
+                  say: {
+                    en: 'Yummy! Cookies are so good. Do you want milk?',
+                    ko: '맛있겠다! 쿠키는 정말 맛있어. 우유 마실래?'
+                  }
+                },
+                {
+                  any: ['apple', 'banana', 'fruit'],
+                  say: {
+                    en: 'Yummy! Fruit is good. Do you want an apple?',
+                    ko: '맛있겠다! 과일은 좋아. 사과 먹을래?'
+                  }
+                }
+              ],
+              say: {
+                en: 'Yummy! Do you want cookies or fruit today?',
+                ko: '맛있겠다! 오늘은 쿠키와 과일 중 뭐가 좋아?'
+              },
+              coach: {
+                better: 'I like cookies.',
+                note: "I like 다음에 좋아하는 간식을 말해요."
+              }
+            },
+            {
+              hints: ['I want cookies, please.', 'I want an apple, please.', 'Fruit is good.'],
+              say: {
+                en: 'Good choice! Do you want milk or water?',
+                ko: '좋은 선택이야! 우유와 물 중에 뭐 마실래?'
+              },
+              coach: {
+                better: 'I want cookies, please.',
+                note: "I want ~, please라고 말하면 아주 예뻐요."
+              }
+            },
+            {
+              hints: ['I want water, please.', 'Milk, please.', 'Can I have some water?'],
+              say: {
+                en: 'Here you are! Are you hungry now?',
+                ko: '여기 있어! 지금 배고파?'
+              },
+              coach: {
+                better: 'I want water, please.',
+                note: "물을 마실 때는 I want water, please라고 해요."
+              }
+            },
+            {
+              hints: ['Yes, I am very hungry.', 'No, I am okay.', 'I want a banana too.'],
+              say: {
+                en: 'Okay! Do you like fruit or vegetables?',
+                ko: '좋아! 과일과 채소 중에 뭐가 좋아?'
+              },
+              coach: {
+                better: 'Yes, I am very hungry.',
+                note: "I am very hungry는 '나는 정말 배고파'예요."
+              }
+            },
+            {
+              hints: ['I like fruit.', 'I like apples and grapes.', 'I like carrots, too.'],
+              say: {
+                en: 'Great! Fruit and vegetables make you strong.',
+                ko: '좋아! 과일과 채소를 먹으면 튼튼해져.'
+              },
+              coach: {
+                better: 'I like fruit.',
+                note: "I like fruit처럼 짧고 쉽게 말해 봐요."
+              }
+            }
+          ],
+          closing: {
+            en: 'Thank you! Enjoy your snack today!',
+            ko: '고마워! 오늘 간식 맛있게 먹어!'
+          }
+        },
+        {
+          id: 'toys',
+          emoji: '🧸',
+          title: '같이 놀자!',
+          sub: '친구 Ben과 장난감 놀이',
+          level: '기초 · AR 1.3',
+          tutor: { name: 'Ben', emoji: '👦' },
+          place: 'Playroom',
+          goal: '좋아하는 장난감을 말하고 같이 놀자고 해 보세요.',
+          opening: {
+            en: 'Hi! Look at my toys. What do you want to play?',
+            ko: '안녕! 내 장난감 좀 봐. 뭐 하고 놀고 싶어?'
+          },
+          steps: [
+            {
+              hints: ["Let's play with blocks.", 'I want to play with cars.', 'Can we play with dolls?'],
+              branches: [
+                {
+                  any: ['car'],
+                  say: {
+                    en: 'Cars are fun! Do you have a red car?',
+                    ko: '자동차는 재미있어! 빨간 자동차 있어?'
+                  }
+                },
+                {
+                  any: ['doll'],
+                  say: {
+                    en: 'Dolls are cute! Do you have a doll?',
+                    ko: '인형은 귀여워! 인형 있어?'
+                  }
+                }
+              ],
+              say: {
+                en: 'Fun! Do you want to build a tower?',
+                ko: '재미있겠다! 탑 쌓기 할래?'
+              },
+              coach: {
+                better: "Let's play with blocks.",
+                note: "Let's ~는 '~하자'라는 뜻이에요."
+              }
+            },
+            {
+              hints: ['Yes, let us build a tower.', 'I want a blue block.', 'No, I want to play cars.'],
+              say: {
+                en: 'Great! How many blocks do we need?',
+                ko: '좋아! 블록이 몇 개 필요할까?'
+              },
+              coach: {
+                better: 'I want a blue block.',
+                note: "I want a blue block은 '파란 블록을 원해'예요."
+              }
+            },
+            {
+              hints: ['We need five blocks.', 'I can count ten blocks.', 'We need many blocks.'],
+              say: {
+                en: 'Wow, good counting! Can you share some blocks?',
+                ko: '와, 잘 세네! 블록을 좀 나눠 줄 수 있어?'
+              },
+              coach: {
+                better: 'We need five blocks.',
+                note: "We need 다음에 숫자와 블록을 말해요."
+              }
+            },
+            {
+              hints: ['Yes, here you are.', 'Sure, you can have some.', 'Yes, let us share.'],
+              say: {
+                en: 'Thank you! Do you like to play inside or outside?',
+                ko: '고마워! 안에서 노는 게 좋아, 밖에서 노는 게 좋아?'
+              },
+              coach: {
+                better: 'Yes, here you are.',
+                note: "물건을 줄 때는 Here you are라고 해요."
+              }
+            },
+            {
+              hints: ['I like to play outside.', 'I like playing inside.', 'I like both!'],
+              say: {
+                en: 'Cool! Let us play together tomorrow.',
+                ko: '좋아! 내일 같이 놀자.'
+              },
+              coach: {
+                better: 'I like to play outside.',
+                note: "I like to play outside는 '밖에서 노는 게 좋아'예요."
+              }
+            }
+          ],
+          closing: {
+            en: 'That was fun! You are a good friend.',
+            ko: '정말 재미있었어! 너는 좋은 친구야.'
+          }
+        },
+        {
+          id: 'myday',
+          emoji: '☀️',
+          title: '오늘 하루 이야기',
+          sub: '친구 Dan과 하루 일과 말하기',
+          level: '기초 · AR 1.3',
+          tutor: { name: 'Dan', emoji: '🧒' },
+          place: 'After School',
+          goal: '아침부터 저녁까지 하는 일을 말해 보세요.',
+          opening: {
+            en: 'Hi! How is your day? Let us talk about it.',
+            ko: '안녕! 오늘 어땠어? 오늘 하루에 대해 얘기해 보자.'
+          },
+          steps: [
+            {
+              hints: ['I get up in the morning.', 'I wake up at seven.', 'I eat breakfast with Mom.'],
+              say: {
+                en: 'Nice! Do you go to school by bus or by car?',
+                ko: '좋아! 학교에 버스로 가, 아니면 차로 가?'
+              },
+              coach: {
+                better: 'I get up in the morning.',
+                note: "get up은 '일어나다'. in the morning은 '아침에'예요."
+              }
+            },
+            {
+              hints: ['I go to school by bus.', 'My mom drives me to school.', 'I walk to school.'],
+              branches: [
+                {
+                  any: ['walk'],
+                  say: {
+                    en: 'Walking is fun! What do you do after school?',
+                    ko: '걷는 건 재미있어! 방과 후에 뭐 해?'
+                  }
+                }
+              ],
+              say: {
+                en: 'Okay! What do you do after school?',
+                ko: '그래! 방과 후에 뭐 해?'
+              },
+              coach: {
+                better: 'I go to school by bus.',
+                note: "by bus는 '버스로'라는 뜻이에요."
+              }
+            },
+            {
+              hints: ['I play outside after school.', 'I read books at home.', 'I play with my friends.'],
+              say: {
+                en: 'Fun! Do you eat dinner with your family?',
+                ko: '재미있겠다! 저녁을 가족과 함께 먹어?'
+              },
+              coach: {
+                better: 'I play outside after school.',
+                note: "after school은 '방과 후에'예요."
+              }
+            },
+            {
+              hints: ['Yes, I eat with my family.', 'I eat dinner with Dad.', 'I eat dinner at six.'],
+              say: {
+                en: 'That is nice. What do you do before bed?',
+                ko: '좋구나. 자기 전에 뭐 해?'
+              },
+              coach: {
+                better: 'Yes, I eat with my family.',
+                note: "with my family는 '가족과 함께'예요."
+              }
+            },
+            {
+              hints: ['I read a book before bed.', 'I brush my teeth and sleep.', 'I say good night to Mom.'],
+              say: {
+                en: 'You had a good day! Now I am sleepy.',
+                ko: '너는 좋은 하루를 보냈구나! 이제 나는 졸려.'
+              },
+              coach: {
+                better: 'I read a book before bed.',
+                note: "before bed는 '자기 전에'예요."
+              }
+            }
+          ],
+          closing: {
+            en: 'Good night! See you tomorrow.',
+            ko: '잘 자! 내일 만나.'
+          }
+        },
+        {
+          id: 'feelings',
+          emoji: '🌈',
+          title: '이야기와 내 기분',
+          sub: '친구 Ella와 기분 이야기',
+          level: '기초 · AR 1.3',
+          tutor: { name: 'Ella', emoji: '👧' },
+          place: 'Story Corner',
+          goal: '오늘 기분을 말하고 이야기에 대해 이야기해 보세요.',
+          opening: {
+            en: 'Hi! I have a funny story. How do you feel today?',
+            ko: '안녕! 나 오늘 재밌는 이야기가 있어. 오늘 기분이 어때?'
+          },
+          steps: [
+            {
+              hints: ['I feel very happy today.', 'I am a little tired.', 'I feel good today.'],
+              branches: [
+                {
+                  any: ['tired', 'sleepy'],
+                  say: {
+                    en: 'Oh, I see. Do you want to hear a story?',
+                    ko: '아, 그렇구나. 이야기 들을래?'
+                  }
+                },
+                {
+                  any: ['sad'],
+                  say: {
+                    en: 'I am sorry. Do you want a hug?',
+                    ko: '안타깝다. 안아 줄까?'
+                  }
+                }
+              ],
+              say: {
+                en: 'That is good! Do you want to hear my story?',
+                ko: '좋구나! 내 이야기 들을래?'
+              },
+              coach: {
+                better: 'I feel very happy today.',
+                note: "I feel 다음에 기분을 말해요. happy는 '행복한'이에요."
+              }
+            },
+            {
+              hints: ['Yes, I want to hear it.', 'Yes, read the story, please.', 'What is the story about?'],
+              say: {
+                en: 'It is about a silly monkey. Do you like funny stories?',
+                ko: '장난꾸러기 원숭이 이야기야. 웃긴 이야기 좋아해?'
+              },
+              coach: {
+                better: 'Yes, I want to hear it.',
+                note: "Yes, I want to hear it은 '응, 듣고 싶어'예요."
+              }
+            },
+            {
+              hints: ['Yes, I like funny stories.', 'I like animal stories.', 'No, I like scary stories.'],
+              say: {
+                en: 'Great! The monkey drops a big banana. What will he do?',
+                ko: '좋아! 원숭이가 큰 바나나를 떨어뜨렸어. 원숭이는 뭘 할까?'
+              },
+              coach: {
+                better: 'Yes, I like funny stories.',
+                note: "I like funny stories는 '웃긴 이야기를 좋아해'예요."
+              }
+            },
+            {
+              hints: ['He will pick it up.', 'Maybe he will cry.', 'He will share it with a friend.'],
+              say: {
+                en: 'What a good idea! Is the monkey happy or sad?',
+                ko: '좋은 생각이야! 원숭이는 행복해, 아니면 슬퍼?'
+              },
+              coach: {
+                better: 'He will pick it up.',
+                note: "He will pick it up은 '원숭이가 주울 거야'예요."
+              }
+            },
+            {
+              hints: ['He feels happy again.', 'He feels sad and hungry.', 'He feels very silly.'],
+              say: {
+                en: 'You are right! Now, how do you feel?',
+                ko: '맞아! 이제 네 기분은 어때?'
+              },
+              coach: {
+                better: 'He feels happy again.',
+                note: "He feels happy again은 '다시 행복해졌어'예요."
+              }
+            }
+          ],
+          closing: {
+            en: 'Thank you for story time! You are so kind.',
+            ko: '이야기 시간 고마워! 너는 정말 다정해.'
+          }
+        }
+      ]
     }
   };
 
@@ -1474,6 +2110,12 @@
       great: ['좋아! 강세만 조금 더 살리면 완벽해 👍', '거의 다 됐어. 놓친 단어만 다시 짚어 보자.', '잘했어! 속도는 그대로, 단어 끝소리만 또렷하게.'],
       ok: ['좋아, 절반 넘게 맞았어. 다시 들어 보자 💪', '문장은 맞았어. 끊어 읽는 자리만 표시해 볼까?', '천천히 한 번, 그다음 자연스러운 속도로 한 번 더!'],
       low: ['괜찮아. 먼저 듣고 한 덩어리씩 따라 해 보자 🎧', '어려운 문장이야. 앞부분만 먼저 말해 볼까?', '도전한 게 멋져. 내 목소리 듣고 다시 한 번!' ]
+    },
+    jayden: {
+      perfect: ['완벽해! 아주 잘했어 🌟', '발음도 좋아! 정말 멋져 👏', '와, 최고야! 오늘도 잘했어!'],
+      great: ['잘했어! 조금만 더 또박또박 말해 보자 👍', '좋아! 거의 다 됐어.', '잘하고 있어! 한 번 더 말해 볼까?'],
+      ok: ['좋아! 천천히 다시 말해 보자 💪', '절반 넘게 맞았어. 다시 들어 보자!', '괜찮아! 천천히 한 번 더!'],
+      low: ['괜찮아! 먼저 듣고 따라 해 보자 🎧', '천천히 한 단어씩 따라 해 봐.', '도전한 게 멋져! 다시 한 번!']
     }
   };
 })();
