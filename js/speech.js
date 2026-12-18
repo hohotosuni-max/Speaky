@@ -164,14 +164,15 @@
     });
   }
 
+  // iOS WebKit은 <audio>의 src를 지우고 load()로 오디오 세션(AVAudioSession)을
+  // 건드리면 이어지는 webkitSpeechRecognition이 무음(no-speech)으로 끝날 수 있습니다.
+  // 실제로 재생 중일 때만 pause()하고, src 제거·load()는 호출하지 않습니다.
   function stopAudio() {
-    if (!player) return;
+    if (!player || player.paused || !player.src) return;
     try {
       player.onended = null;
       player.onerror = null;
       player.pause();
-      player.removeAttribute('src');
-      player.load();
     } catch (e) {}
   }
 
@@ -198,7 +199,9 @@
        WebKit 버그가 있어 iOS에서는 continuous=false로 안정화합니다.
      · SILENCE: continuous=true 환경에서 말이 잡힌 뒤 이만큼 조용하면 자동 마무리.
      · RETRY: 첫 시도가 실패하거나 800ms 안에 빈 결과로 끝나면 300ms 뒤 한 번만
-       새 SpeechRecognition 인스턴스로 자동 재시도합니다(무한 루프 방지). */
+       새 SpeechRecognition 인스턴스로 자동 재시도합니다(무한 루프 방지).
+     · iOS는 setTimeout(사용자 제스처 밖) 안의 rec.start()가 차단·무음 종료되므로
+       자동 재시도(scheduleRetry)를 타지 않습니다(!isIOS). */
   var RECOGNITION_SILENCE_MS = 2200;
   var RECOGNITION_START_TIMEOUT_MS = 4500;
   var RECOGNITION_STOP_TIMEOUT_MS = 1200;
@@ -247,6 +250,9 @@
     }
 
     function scheduleRetry() {
+      // iOS Safari: 사용자 제스처 밖(setTimeout)에서 rec.start()를 다시 부르면
+      // 차단되거나 무음으로 끝나므로 자동 재시도하지 않습니다.
+      if (isIOS) return;
       if (stoppedByUser || completed || retryTimer) return;
       retryTimer = setTimeout(function () {
         retryTimer = null;
@@ -321,7 +327,7 @@
           completed = true;
           return;
         }
-        if (retryable && !isRetry && !stoppedByUser && !stopRequested) {
+        if (retryable && !isRetry && !isIOS && !stoppedByUser && !stopRequested) {
           scheduleRetry();
           return;
         }
@@ -408,7 +414,7 @@
         var code = (event && event.error) || 'error';
         clearWatchdogs();
         clearSilence();
-        var canRetry = (code === 'start-failed' || code === 'audio-capture' || code === 'aborted') &&
+        var canRetry = !isIOS && (code === 'start-failed' || code === 'audio-capture' || code === 'aborted') &&
           !isRetry && !stoppedByUser && !stopRequested;
         if (canRetry) {
           finish(code, false, true);
@@ -426,7 +432,7 @@
       rec.onend = function () {
         var elapsed = Date.now() - attemptStartedAt;
         var empty = !lastHeard && !finalText;
-        var canRetry = empty && elapsed <= RECOGNITION_EARLY_END_MS &&
+        var canRetry = !isIOS && empty && elapsed <= RECOGNITION_EARLY_END_MS &&
           !isRetry && !stoppedByUser && !stopRequested;
         finish('end', false, canRetry);
       };

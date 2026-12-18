@@ -120,9 +120,12 @@
     return iOS && standalone;
   }
 
-  // 데모 모드(서버·키 없음) + iOS 홈 화면 앱 조합은 webkitSpeechRecognition이 막히는 경우가 많습니다.
+  // iOS 홈 화면 앱은 webkitSpeechRecognition이 막히거나 무음으로 끝나는 경우가 많습니다.
+  // Whisper 녹음(OpenAI 키 + MediaRecorder 사용 가능)으로 동작하는 경우에만 안내가 필요 없고,
+  // 기본 음성인식(Web Speech)을 타게 되는 조합이면 항상 안내합니다.
   function needsStandaloneMicHint() {
-    return !AI.isLive() && isIOSStandalone();
+    if (!isIOSStandalone()) return false;
+    return !(AI.isLive() && SPEECH.recordingAvailable());
   }
 
   function showStandaloneMicHint() {
