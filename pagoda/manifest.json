@@ -1,0 +1,36 @@
+{
+  "name": "파고다 스프링 단어시험",
+  "short_name": "파고다 스프링",
+  "description": "파고다 스프링 Level 5A 영단어 시험 — Day별 영영 뜻·예문 빈칸 퀴즈, 실제 발음, 오답 체크, 단어장",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "portrait",
+  "background_color": "#FAF7F0",
+  "theme_color": "#124E3B",
+  "categories": ["education"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
