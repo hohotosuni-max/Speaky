@@ -437,7 +437,8 @@ h1 em{
 .whead p i{font-style:normal;color:var(--green);font-weight:800;font-size:13px;font-family:var(--font-num)}
 .wactions{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap}
 .wactions .btn{padding:10px 12px;font-size:12.5px}
-.wactions .btn[data-act="wrong-retest"]{flex:1 1 100%;white-space:nowrap}
+.wactions .btn[data-act="wrong-retest"],
+.wactions .btn[data-act="wrong-retest-all"]{flex:1 1 100%;white-space:nowrap}
 .wactions .btn[data-act="wrong-clear"]{flex:0 1 auto;margin-left:auto;font-size:12px;padding:8px 11px}
 .confirmrow{
   margin-top:10px;border:1.5px solid var(--red);background:var(--red-soft);
@@ -758,6 +759,7 @@ h1 em{
         </div>
         <div class="wactions">
           <button class="btn go" data-act="wrong-retest" id="wrongretest">남은 오답만 다시 시험 보기</button>
+          <button class="btn" data-act="wrong-retest-all" id="wrongretestall" hidden>외운 단어 포함 오답 전체 재시험</button>
           <button class="btn ghost" data-act="wrong-clear" id="wrongclear">전체 지우기</button>
         </div>
         <div class="confirmrow" id="wrongconfirm" hidden>
@@ -775,7 +777,7 @@ h1 em{
         <div class="ic" id="wemptyic">🎉</div>
         <b id="wemptyb">아직 오답이 없어요</b>
         <p id="wemptyp">시험을 보고 틀린 단어가 생기면<br>여기에 자동으로 모아 둘게요.</p>
-        <button class="btn go" data-act="go-exam">시험 보러 가기</button>
+        <button class="btn go" data-act="go-exam" id="wemptybtn">시험 보러 가기</button>
       </div>
 
       <div class="donewrap" id="donewrap" hidden>
@@ -1601,10 +1603,17 @@ function renderWrong(){
   $('#wrongcards').hidden = remain.length === 0;
 
   const retest = $('#wrongretest');
+  const retestAll = $('#wrongretestall');
   retest.disabled = remain.length === 0;
+  retest.hidden = remain.length === 0 && done.length > 0;
   retest.textContent = remain.length
     ? '남은 오답만 다시 시험 보기 (' + remain.length + ')'
     : '남은 오답 없음';
+  retestAll.hidden = done.length === 0;
+  retestAll.classList.toggle('go', remain.length === 0 && done.length > 0);
+  retestAll.textContent = remain.length > 0
+    ? '외운 단어 포함 오답 전체 재시험 (' + all.length + ')'
+    : '오답 전체 다시 시험 보기 (' + all.length + ')';
 
   const clr = $('#wrongclear');
   clr.hidden = all.length === 0;
@@ -1612,16 +1621,21 @@ function renderWrong(){
   $('#wrongconfirm').hidden = !S.clearConfirm;
 
   const empty = $('#wrongempty');
+  const emptyBtn = $('#wemptybtn');
   empty.hidden = remain.length > 0;
   if (remain.length === 0){
     if (all.length === 0){
       $('#wemptyic').textContent = '🎉';
       $('#wemptyb').textContent = '아직 오답이 없어요';
       $('#wemptyp').innerHTML = '시험을 보고 틀린 단어가 생기면<br>여기에 자동으로 모아 둘게요.';
+      emptyBtn.dataset.act = 'go-exam';
+      emptyBtn.textContent = '시험 보러 가기';
     } else {
       $('#wemptyic').textContent = '🏅';
       $('#wemptyb').textContent = '남은 오답이 없어요!';
-      $('#wemptyp').innerHTML = '틀린 단어 <b>' + done.length + '</b>개를 모두 외운 걸로 정리했어요.<br>아래에서 다시 볼 수 있어요.';
+      $('#wemptyp').innerHTML = '틀린 단어 <b>' + done.length + '</b>개를 모두 외운 걸로 정리했어요.<br>외운 단어 포함해서 다시 시험 볼 수 있어요.';
+      emptyBtn.dataset.act = 'wrong-retest-all';
+      emptyBtn.textContent = '오답 전체 다시 시험 보기 (' + all.length + ')';
     }
   }
 
@@ -1869,14 +1883,14 @@ function startSession(day, words, keepView){
   return s;
 }
 
-function retestWrong(){
+function retestWrong(includeDone){
   const d = curDay();
-  const nos = wrongRemainNos(d.day);
+  const nos = includeDone ? wrongNos(d.day) : wrongRemainNos(d.day);
   const words = nos.map(n => byNo(n)).filter(Boolean);
   if (!words.length) return;
   startSession(d, words, false);
   goTab('exam');
-  toast('오답 ' + words.length + '개로 다시 시작해요');
+  toast((includeDone ? '오답 전체 ' : '오답 ') + words.length + '개로 다시 시작해요');
 }
 
 /* ==========================================================
@@ -2060,7 +2074,8 @@ document.addEventListener('click', function(ev){
   else if (a === 'go-wordbook'){ closeResult(); goTab('wordbook'); }
   else if (a === 'go-exam'){ goTab('exam'); }
   else if (a === 'go-wrong'){ closeResult(); goTab('wrong'); }
-  else if (a === 'wrong-retest'){ retestWrong(); }
+  else if (a === 'wrong-retest'){ retestWrong(false); }
+  else if (a === 'wrong-retest-all'){ retestWrong(true); }
   else if (a === 'wrong-done'){
     const no = parseInt(act.dataset.no, 10);
     setWrongDone(S.day, no, true);
